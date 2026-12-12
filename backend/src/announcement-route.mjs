@@ -1,0 +1,40 @@
+import {generateAnnouncementAudio,storeAnnouncementAudio} from './announcement-audio.mjs';
+async function rpc(env,fetcher,name,args){
+ const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const r=await fetcher(new URL('/rest/v1/rpc/'+name,env.SUPABASE_URL),{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json','Content-Profile':'kinsmusic'},body:JSON.stringify(args)});
+ if(!r.ok)throw Error('Database operation failed');
+ return r.json();
+}
+export async function announcementRoute(request,env,fetcher,respond){
+ const match=/^\/api\/sessions\/([a-z0-9-]{3,80})\/announcements\/(preview|submit)$/.exec(new URL(request.url).pathname);
+ if(!match)return null;
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ if(!env.TURNSTILE_SECRET||!env.AI||!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_ADMIN_ID)return respond({error:'Announcements unavailable'},503);
+ try{
+ const raw=await request.text();
+ if(raw.length>4096)return respond({error:'Request too large'},413);
+ const b=JSON.parse(raw),slug=match[1];
+ if(match[2]==='preview'){
+ const message=typeof b.message==='string'?b.message.trim():'';
+ if(!message||[...message].length>200||typeof b.token!=='string')return respond({error:'Invalid message'},400);
+ const v=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:b.token})});
+ const proof=await v.json();
+ if(!v.ok||!proof.success||(env.TURNSTILE_HOSTNAME&&proof.hostname!==env.TURNSTILE_HOSTNAME))return respond({error:'Verification failed'},403);
+ const id=crypto.randomUUID(), capability=crypto.randomUUID()+crypto.randomUUID();
+ const reserved=await rpc(env,fetcher,'create_announcement_preview',{p_slug:slug,p_id:id,p_message:message,p_capability:capability});
+ if(!reserved)return respond({error:'Announcements temporarily unavailable'},429);
+ const audio=await generateAnnouncementAudio(env.AI,message);
+ const path=await storeAnnouncementAudio(env,id,audio,fetcher);
+ await rpc(env,fetcher,'complete_announcement_preview',{p_id:id,p_path:path});
+ const bytes=new Uint8Array(await audio.arrayBuffer());
+ let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
+ return respond({id,capability,audio:btoa(binary)},201);
+ }
+ if(typeof b.id!=='string'||typeof b.capability!=='string')return respond({error:'Invalid submission'},400);
+ const item=await rpc(env,fetcher,'submit_announcement_preview',{p_slug:slug,p_id:b.id,p_capability:b.capability});
+ if(!item)return respond({error:'Preview unavailable'},404);
+ const sent=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_ADMIN_ID,text:'Voice announcement — '+slug+'\n\n'+item.message,reply_markup:{inline_keyboard:[[{text:'Approve',callback_data:'va:y:'+b.id},{text:'Reject',callback_data:'va:n:'+b.id}]]}})});
+ if(!sent.ok)throw Error('Telegram unavailable');
+ return respond({id:b.id,status:'pending'},201);
+ }catch{return respond({error:'Announcement operation failed'},502);}
+}
