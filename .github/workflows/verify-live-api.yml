@@ -1,0 +1,21 @@
+name: Verify live API
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verify-live-api.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check DNS and HTTPS
+        run: |
+          host music.kinsppl.workers.dev || true
+          curl -v --connect-timeout 10 --max-time 20 https://music.kinsppl.workers.dev/api/health
+      - name: Check queue and CORS
+        if: always()
+        run: |
+          curl -sS -i --max-time 20 -H 'Origin: https://kinsppl.github.io' https://music.kinsppl.workers.dev/api/sessions/mel-lastman-square/queue
+          curl -sS -i --max-time 20 -X OPTIONS -H 'Origin: https://kinsppl.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' https://music.kinsppl.workers.dev/api/sessions/mel-lastman-square/announcements/preview
