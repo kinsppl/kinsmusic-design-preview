@@ -45,7 +45,15 @@ export async function announcementRoute(request,env,fetcher,respond){
  if(typeof b.id!=='string'||typeof b.capability!=='string')return respond({error:'Invalid submission'},400);
  const item=await rpc(env,fetcher,'submit_announcement_preview',{p_slug:slug,p_id:b.id,p_capability:b.capability});
  if(!item)return respond({error:'Preview unavailable'},404);
- const sent=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_ADMIN_ID,text:'Voice announcement — '+slug+'\n\n'+item.message,reply_markup:{inline_keyboard:[[{text:'Approve',callback_data:'va:y:'+b.id},{text:'Reject',callback_data:'va:n:'+b.id}]]}})});
+ const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const stored=await fetcher(new URL('/storage/v1/object/authenticated/announcement-audio/'+b.id+'.mp3',env.SUPABASE_URL),{headers:{apikey:key,authorization:'Bearer '+key}});
+ if(!stored.ok)throw Error('Audio unavailable');
+ const form=new FormData();
+ form.set('chat_id',env.TELEGRAM_ADMIN_ID);
+ form.set('audio',new Blob([await stored.arrayBuffer()],{type:'audio/mpeg'}),'announcement.mp3');
+ form.set('caption','Voice announcement — '+slug+'\n\n'+item.message);
+ form.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'Approve',callback_data:'va:y:'+b.id},{text:'Reject',callback_data:'va:n:'+b.id}]]}));
+ const sent=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendAudio',{method:'POST',body:form});
  if(!sent.ok)throw Error('Telegram unavailable');
  return respond({id:b.id,status:'pending'},201);
  }catch{return respond({error:'Announcement operation failed'},502);}
