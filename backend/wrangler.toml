@@ -1,6 +1,8 @@
-name = "kinsmusic-api"
+name = "music"
 main = "src/index.mjs"
 compatibility_date = "2026-12-12"
 workers_dev = true
+keep_vars = true
+
 [vars]
 ALLOWED_ORIGINS = "https://kinsppl.github.io"
