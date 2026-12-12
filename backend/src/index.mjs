@@ -59,7 +59,7 @@ export function createWorker(fetcher = fetch) {
       if (!uuidPattern.test(session.id)) throw new Error('Invalid database session identifier');
       const filter = {session_id:`eq.${session.id}`};
       const [songs,states,ads,history] = await Promise.all([
-        read('song_requests',{...filter,select:'id,video_id,title,channel_title,duration_seconds,thumbnail_url,position,status,started_at,public_note',status:'in.(queued,playing)',order:'priority_rank.desc,position.asc',limit:'200'}),
+        read('song_requests',{...filter,select:'id,video_id,title,channel_title,duration_seconds,thumbnail_url,position,status,started_at,public_note,announcement_text',status:'in.(queued,playing)',order:'priority_rank.desc,position.asc',limit:'200'}),
         read('playback_state',{...filter,select:'current_request_id,status,revision,updated_at',limit:'1'}),
         read('published_ads',{select:'id,business_name,banner_url,destination_url',or:`(session_id.is.null,session_id.eq.${session.id})`,limit:'20'}),
         read('song_requests',{...filter,select:'id,title,channel_title,duration_seconds,finished_at,public_note',status:'eq.played',order:'finished_at.desc',limit:'50'})
