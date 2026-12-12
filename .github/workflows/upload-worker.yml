@@ -1,6 +1,9 @@
 name: Upload protected Worker version
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/upload-worker.yml'
 permissions:
   contents: read
 concurrency:
@@ -23,4 +26,19 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Cloudflare deployment token not configured"; exit 1; }
-          npx --yes wrangler@latest versions upload --config backend/wrangler.toml
+          python3 - <<'PY'
+          import os,json,urllib.request
+          base="https://api.cloudflare.com/client/v4/accounts/"+os.environ["CLOUDFLARE_ACCOUNT_ID"]+"/workers/workers/music/versions"
+          def get(url):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["CLOUDFLARE_API_TOKEN"]})
+              with urllib.request.urlopen(req) as r: return json.load(r)["result"]
+          result=get(base)
+          versions=result if isinstance(result,list) else result.get("items",result.get("versions",[]))
+          matches=[v["id"] for v in versions if v["id"].startswith("6e448f0e")]
+          if len(matches)!=1: raise SystemExit("Recovery version not uniquely found")
+          v=get(base+"/"+matches[0])
+          print("Recovery version:",matches[0])
+          print("Top-level fields:",list(v))
+          bindings=v.get("bindings",v.get("resources",{}).get("bindings",[]))
+          print("Binding names and types:",[(b.get("name"),b.get("type")) for b in bindings])
+          PY
