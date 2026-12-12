@@ -11,7 +11,7 @@ export function createWorker(fetcher = fetch) {
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
     const cors = origin && allowed.includes(origin) ? {'access-control-allow-origin':origin,'vary':'Origin'} : {};
     const respond = (body,status=200,extra={}) => json(body,status,{...cors,...extra});
-    if (origin && !allowed.includes(origin) && origin !== url.origin) return respond({error:'Origin not allowed'},403);
+    if (!(url.pathname === '/api/telegram/setup' && request.method === 'POST') && origin && !allowed.includes(origin) && origin !== url.origin) return respond({error:'Origin not allowed'},403);
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:{...cors,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type, Authorization'}});
     if (url.pathname === '/api/telegram/setup' && request.method === 'POST') {
       const secret = env.TELEGRAM_WEBHOOK_SECRET;
