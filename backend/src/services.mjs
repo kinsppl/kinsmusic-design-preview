@@ -22,6 +22,18 @@ export async function serviceRoute(request,env,fetcher,respond){
  if(!env.TELEGRAM_WEBHOOK_SECRET||!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_ADMIN_ID)return respond({error:'Not configured'},503);
  if(!await equal(request.headers.get('x-telegram-bot-api-secret-token'),env.TELEGRAM_WEBHOOK_SECRET))return respond({error:'Unauthorized'},403);
  const update=JSON.parse(raw),m=update.message;
+ const cb=update.callback_query;
+ if(cb){
+ if(String(cb.from?.id)!==env.TELEGRAM_ADMIN_ID||cb.message?.chat?.type!=='private')return respond({ok:true});
+ const match=/^va:([yn]):([0-9a-f-]{36})$/i.exec(cb.data||'');
+ if(!match)return respond({ok:true});
+ let msg;
+ try{await rpc(env,fetcher,'review_voice_announcement',{p_id:match[2],p_approve:match[1]==='y'});msg=match[1]==='y'?'Approved and queued':'Rejected';}catch{msg='Review failed or already completed';}
+ const answer=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/answerCallbackQuery',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({callback_query_id:cb.id,text:msg})});
+ if(!answer.ok)throw Error('Telegram unavailable');
+ if(msg==='Approved and queued'||msg==='Rejected')await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/editMessageReplyMarkup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:cb.message.chat.id,message_id:cb.message.message_id,reply_markup:{inline_keyboard:[]}})});
+ return respond({ok:true});
+ }
  if(!m||String(m.from?.id)!==env.TELEGRAM_ADMIN_ID||m.chat?.type!=='private')return respond({ok:true});
  const [cmd,slug,...venue]=String(m.text||'').trim().split(/\s+/);
  const action={'/open':'open','/close':'close','/pause':'pause_requests','/resume':'resume_requests','/status':'status'}[cmd];
