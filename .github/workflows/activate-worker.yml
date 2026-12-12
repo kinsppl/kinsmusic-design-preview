@@ -37,8 +37,12 @@ jobs:
           def probe(path,data=None):
               req=urllib.request.Request("https://music.kinsppl.workers.dev"+path,data=json.dumps(data).encode() if data is not None else None,headers={"Origin":"https://kinsppl.github.io","Content-Type":"application/json"})
               try:
-                  with urllib.request.urlopen(req,timeout=15) as r: return r.status,json.load(r),r.headers
-              except urllib.error.HTTPError as e: return e.code,json.load(e),e.headers
+                  with urllib.request.urlopen(req,timeout=15) as r: status,raw,headers=r.status,r.read(),r.headers
+              except urllib.error.HTTPError as e: status,raw,headers=e.code,e.read(),e.headers
+              print("Probe",path,"status",status,"bytes",len(raw),"content type",headers.get("Content-Type"),flush=True)
+              try: body=json.loads(raw)
+              except ValueError: body={}
+              return status,body,headers
           activate(candidate)
           try:
               for attempt in range(5):
@@ -59,6 +63,8 @@ jobs:
           except Exception:
               activate(recovery)
               print("Restored previous production version")
+              status,body,_=probe("/api/health")
+              assert status==200 and body.get("status")=="ok", "Recovery health check failed"
               raise
           print("Candidate activated successfully:",candidate)
           PY
