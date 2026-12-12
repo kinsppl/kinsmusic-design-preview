@@ -1,3 +1,4 @@
+import {announcementRoute} from './announcement-route.mjs';
 import {serviceRoute} from './services.mjs';
 import {playbackRoute} from './host-playback.mjs';
 import {musicRoute} from './music.mjs';
@@ -27,6 +28,8 @@ export function createWorker(fetcher = fetch) {
         return respond({ok:result.ok && data.ok === true,bot:bot.result.username,telegram_status:result.status},result.ok && data.ok ? 200 : 502);
       } catch { return respond({error:'Telegram request failed'},502); }
     }
+    const announcement = await announcementRoute(request, env, fetcher, respond);
+    if (announcement) return announcement;
     const service = await serviceRoute(request, env, fetcher, respond);
     if (service) return service;
     const playback = await playbackRoute(request, env, fetcher, respond);
