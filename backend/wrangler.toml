@@ -8,3 +8,5 @@ keep_vars = true
 ALLOWED_ORIGINS = "https://kinsppl.github.io"
 
 # Production deployment configuration.
+[ai]
+binding = "AI"
