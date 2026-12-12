@@ -6,6 +6,18 @@ async function rpc(env,fetcher,name,args){
  return r.json();
 }
 export async function announcementRoute(request,env,fetcher,respond){
+ const audioMatch=/^\/api\/announcements\/([0-9a-f-]{36})\/audio$/.exec(new URL(request.url).pathname);
+ if(audioMatch && request.method==='GET'){
+ try{
+ const path=await rpc(env,fetcher,'approved_announcement_audio',{p_queue:audioMatch[1]});
+ if(!path)return respond({error:'Audio unavailable'},404);
+ const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const result=await fetcher(new URL('/storage/v1/object/authenticated/announcement-audio/'+path,env.SUPABASE_URL),{headers:{apikey:key,authorization:'Bearer '+key}});
+ if(!result.ok)return respond({error:'Audio unavailable'},502);
+ const headers=new Headers(respond({}).headers);headers.set('content-type','audio/mpeg');
+ return new Response(result.body,{headers});
+ }catch{return respond({error:'Audio unavailable'},502);}
+ }
  const match=/^\/api\/sessions\/([a-z0-9-]{3,80})\/announcements\/(preview|submit)$/.exec(new URL(request.url).pathname);
  if(!match)return null;
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
