@@ -13,6 +13,20 @@ export function createWorker(fetcher = fetch) {
     const respond = (body,status=200,extra={}) => json(body,status,{...cors,...extra});
     if (origin && !allowed.includes(origin) && origin !== url.origin) return respond({error:'Origin not allowed'},403);
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:{...cors,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type, Authorization'}});
+    if (url.pathname === '/api/telegram/setup' && request.method === 'POST') {
+      const secret = env.TELEGRAM_WEBHOOK_SECRET;
+      if (!secret || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_ADMIN_ID) return respond({error:'Telegram configuration incomplete'},503);
+      if (request.headers.get('authorization') !== 'Bearer '+secret) return respond({error:'Unauthorized'},403);
+      try {
+        const base = 'https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN.trim();
+        const identity = await fetcher(base+'/getMe');
+        const bot = await identity.json();
+        if (!identity.ok || !bot.ok) return respond({error:'Telegram token rejected',telegram_status:identity.status},502);
+        const result = await fetcher(base+'/setWebhook',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:'https://music.kinsppl.workers.dev/api/telegram/webhook',secret_token:secret})});
+        const data = await result.json();
+        return respond({ok:result.ok && data.ok === true,bot:bot.result.username,telegram_status:result.status},result.ok && data.ok ? 200 : 502);
+      } catch { return respond({error:'Telegram request failed'},502); }
+    }
     const service = await serviceRoute(request, env, fetcher, respond);
     if (service) return service;
     const playback = await playbackRoute(request, env, fetcher, respond);
