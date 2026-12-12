@@ -2,8 +2,10 @@ import {generateAnnouncementAudio,storeAnnouncementAudio} from './announcement-a
 async function rpc(env,fetcher,name,args){
  const key=env.SUPABASE_SERVICE_ROLE_KEY;
  const r=await fetcher(new URL('/rest/v1/rpc/'+name,env.SUPABASE_URL),{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json','Content-Profile':'kinsmusic'},body:JSON.stringify(args)});
- if(!r.ok)throw Error('Database operation failed');
- return r.json();
+ if(!r.ok)throw Error('Database status '+r.status);
+ if(r.status===204)return null;
+ const text=await r.text();
+ return text?JSON.parse(text):null;
 }
 export async function announcementRoute(request,env,fetcher,respond){
  const audioMatch=/^\/api\/announcements\/([0-9a-f-]{36})\/audio$/.exec(new URL(request.url).pathname);
@@ -51,10 +53,14 @@ export async function announcementRoute(request,env,fetcher,respond){
  const form=new FormData();
  form.set('chat_id',env.TELEGRAM_ADMIN_ID);
  form.set('audio',new Blob([await stored.arrayBuffer()],{type:'audio/mpeg'}),'announcement.mp3');
- form.set('caption','Voice announcement — '+slug+'\n\n'+item.message);
+ form.set('caption','Voice announcement \u2014 '+slug+'\n\n'+item.message);
  form.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'Approve',callback_data:'va:y:'+b.id},{text:'Reject',callback_data:'va:n:'+b.id}]]}));
  const sent=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendAudio',{method:'POST',body:form});
  if(!sent.ok)throw Error('Telegram unavailable');
  return respond({id:b.id,status:'pending'},201);
- }catch{return respond({error:'Announcement operation failed'},502);}
+ }catch(error){
+ const message=error instanceof Error?error.message:'';
+ const safe=/^(Database status \d{3}|Invalid audio response|Audio storage failed|Empty audio response|Workers AI unavailable|Audio too large|Invalid announcement length|Storage unavailable|Audio unavailable|Telegram unavailable)$/.test(message)?message:'Announcement operation failed';
+ return respond({error:safe},502);
+ }
 }
