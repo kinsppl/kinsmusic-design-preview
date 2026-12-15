@@ -21,7 +21,7 @@ export function NoiseBanner({ text, button, opens, scrollTo }: { text: string; b
           const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           document.getElementById(scrollTo)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
         }}
-        className="filter-pill lit-pill h-8 shrink-0 cursor-pointer px-3 text-[13px] leading-4 whitespace-nowrap"
+        className="b secondary compact shrink-0 cursor-pointer whitespace-nowrap"
       >
         {button}
       </button>

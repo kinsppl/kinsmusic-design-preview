@@ -1,3 +1,4 @@
+import {settleExtras} from './extras.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const actions=new Set(['claim','heartbeat','advance','playing','paused','blocked','release']);
 export async function playbackRoute(request,env,fetcher,respond){
@@ -20,6 +21,8 @@ export async function playbackRoute(request,env,fetcher,respond){
   const r=await fetcher(new URL('/rest/v1/rpc/host_playback',env.SUPABASE_URL),{method:'POST',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json','Content-Profile':'kinsmusic'},body:JSON.stringify({p_user:id,p_session:match[1],p_controller:b.controller_id,p_action:b.action,p_revision:b.revision??null,p_finished:b.finished_id??null,p_outcome:b.outcome??'played'}),signal:AbortSignal.timeout(8000)});
   const d=await r.json();
   if(!r.ok)return respond({error:d.code==='42501'?'Host access required':d.code==='P0001'?'Playback conflict; refresh state':'Playback unavailable'},d.code==='42501'?403:d.code==='P0001'?409:502);
+  // A song just finished or started: take or drop the $1 holds that are now due.
+  if(b.action==='advance')try{await settleExtras(env,fetcher);}catch{}
   return respond({playback:d});
  }catch{return respond({error:'Playback temporarily unavailable'},502);}
 }

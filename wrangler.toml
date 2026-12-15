@@ -7,6 +7,10 @@ keep_vars = true
 [vars]
 ALLOWED_ORIGINS = "https://kinsppl.github.io"
 
+# Every 10 minutes: settle $1 holds for paid extras.
+[triggers]
+crons = ["*/10 * * * *"]
+
 [ai]
 binding = "AI"
 

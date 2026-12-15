@@ -14,6 +14,12 @@ Do not commit credentials. All Worker secrets belong in Cloudflare secret settin
 9. Test two guest phones, simultaneous submissions, blocked autoplay, reconnect, admin skip, sign-in/out, donation test checkout, banner upload/approval/payment/publication and expiration.
 10. Request increased YouTube quota through Google's official process; do not raise the local budget until approved.
 
+## Paid extras ($1 voice message, $1 move up)
+1. In the Supabase SQL editor, run supabase/shared-paid-extras.sql once (after the two shared files).
+2. Stripe stays in test mode until a full test passes. The $1 is only held (manual capture) and taken when the song plays; otherwise the hold is cancelled, so there are no refunds and no lost fees.
+3. The Stripe webhook already sends checkout.session.completed; nothing new to add.
+4. The Worker runs every 10 minutes (wrangler.toml [triggers]) to drop holds for songs that were removed or never played.
+
 ## Worker secrets
 SUPABASE_SERVICE_ROLE_KEY, YOUTUBE_API_KEY, TURNSTILE_SECRET, GUEST_HASH_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
 

@@ -20,7 +20,7 @@ export function DonateSheetContent() {
   const [token,setToken]=useState(""),[round,setRound]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
   async function donate(){setBusy(true);setError("");try{const d=await musicApi("/api/donations/checkout",{amount_cents:amount*100,token});location.assign(d.url);}catch(e){setError(e instanceof Error?e.message:"Checkout unavailable");setToken("");setRound(v=>v+1);}finally{setBusy(false);}}
   const button =
-    "ios-btn ios-filled h-14 w-full cursor-pointer gap-3 px-6 text-[17px] leading-[22px] font-medium shadow-[0_6px_18px_-6px_rgb(46_75_145/0.55)]";
+    "b primary big w-full";
   return (
     <div className="flex flex-col items-center gap-5 pt-2 text-center">
       <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">

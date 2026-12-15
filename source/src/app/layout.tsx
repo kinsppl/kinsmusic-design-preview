@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SITE_DESCRIPTION, SITE_INDEXABLE, SITE_NAME, SITE_TITLE, SITE_URL, pageOpenGraph } from "@/lib/site";
 import "./globals.css";
+import "./kinsppl-ds.css";
 
 /*
  * Apple devices render the built-in SF Pro (see --font-sans in globals.css).

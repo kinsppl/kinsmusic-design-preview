@@ -8,15 +8,15 @@ export const liveConfigured=Boolean(API);
 export function sessionSlug(){return new URLSearchParams(location.search).get("session")||process.env.NEXT_PUBLIC_MUSIC_SESSION||"mel-lastman-square";}
 export async function musicApi(path:string,body?:unknown,token?:string){if(!API)throw new Error("Music service not configured");const r=await fetch(API+path,body?{method:"POST",headers:{"content-type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(body)}:undefined);const d=await r.json();if(!r.ok)throw new Error(d.error||"Service unavailable");return d;}
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void;reset:(id:string)=>void};
-export function Verification({onToken}:{onToken:(token:string)=>void}){
+export function Verification({onToken,quiet=false}:{onToken:(token:string)=>void;quiet?:boolean}){
  const ref=useRef<HTMLDivElement>(null);const callback=useRef(onToken);
  useEffect(()=>{callback.current=onToken;},[onToken]);
  useEffect(()=>{let id:string|undefined;let disposed=false;const get=()=> (window as unknown as {turnstile?:Turnstile}).turnstile;
- if(!SITE)return;const mount=()=>{const ts=get();if(!disposed&&ts&&ref.current&&id===undefined)id=ts.render(ref.current,{sitekey:SITE,callback:(t:string)=>callback.current(t),"expired-callback":()=>callback.current(""),"error-callback":()=>callback.current("")});};
- if(!document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/"]')){const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;document.head.appendChild(s);}mount();const timer=setInterval(mount,250);return()=>{disposed=true;clearInterval(timer);if(id!==undefined)get()?.remove(id);};},[]);
+ if(!SITE)return;const mount=()=>{const ts=get();if(!disposed&&ts&&ref.current&&id===undefined)id=ts.render(ref.current,{sitekey:SITE,callback:(t:string)=>callback.current(t),"expired-callback":()=>callback.current(""),"error-callback":()=>callback.current(""),...(quiet?{appearance:"interaction-only"}:{})});};
+ if(!document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/"]')){const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;document.head.appendChild(s);}mount();const timer=setInterval(mount,250);return()=>{disposed=true;clearInterval(timer);if(id!==undefined)get()?.remove(id);};},[quiet]);
  return <div ref={ref}>{!SITE?"Verification not configured":null}</div>;
 }
-type Queue={session:{id:string;venue:string;submissions_open:boolean};songs:{id:string;title:string;channel_title:string;duration_seconds:number;status:string;started_at:string|null;public_note?:string|null}[];history?:{id:string;title:string;channel_title:string;duration_seconds:number;finished_at:string;public_note?:string|null}[];ads?:{id:string;business_name:string;banner_url:string;destination_url:string}[];playback:{current_request_id:string|null;status:string}|null};
+type Queue={session:{id:string;venue:string;submissions_open:boolean};songs:{id:string;title:string;channel_title:string;duration_seconds:number;status:string;started_at:string|null;public_note?:string|null;thumbnail_url?:string|null}[];history?:{id:string;title:string;channel_title:string;duration_seconds:number;finished_at:string;public_note?:string|null}[];ads?:{id:string;business_name:string;banner_url:string;destination_url:string}[];playback:{current_request_id:string|null;status:string}|null};
 type Snapshot={queue:Queue|null;error:string};
 let snapshot:Snapshot={queue:null,error:""},inFlight=false;
 const listeners=new Set<(s:Snapshot)=>void>();
@@ -35,4 +35,30 @@ export function useGuestAccount(){
  function signIn(){if(!SUPABASE)return;const url=new URL("/auth/v1/authorize",SUPABASE);url.searchParams.set("provider","google");url.searchParams.set("redirect_to",location.href.split("#")[0]);location.assign(url.toString());}
  function signOut(){try{sessionStorage.removeItem("kinsmusic_guest_token");}catch{}setToken("");}
  return {token,signIn,signOut,configured:Boolean(SUPABASE&&ANON)};
+}
+
+const MINE="kinsmusic_my_requests";
+/** Remembers a request this phone sent, so the queue can mark it as the guest's own. */
+const VOICES="kinsmusic_my_voices";
+const MOVED="kinsmusic_moved_up";
+const PENDING_MOVE="kinsmusic_pending_move_up";
+/** Remembers the voice message a guest sent with a request, so they can see it while it is reviewed. */
+export function rememberVoice(id:string,text:string){try{const map=JSON.parse(localStorage.getItem(VOICES)||"{}") as Record<string,string>;map[id]=text;localStorage.setItem(VOICES,JSON.stringify(map));window.dispatchEvent(new Event(MINE));}catch{}}
+export function rememberRequest(id:string){try{const list=JSON.parse(localStorage.getItem(MINE)||"[]") as string[];if(!list.includes(id))list.push(id);localStorage.setItem(MINE,JSON.stringify(list.slice(-20)));window.dispatchEvent(new Event(MINE));}catch{}}
+/** The guest's own requests on this phone, and moving one of them up after the partner banners. */
+export function useMyRequests(){
+ const account=useGuestAccount();
+ const [mine,setMine]=useState<string[]>([]);const [voices,setVoices]=useState<Record<string,string>>({});const [moved,setMoved]=useState<string[]>([]);const [moveUpLeft,setMoveUpLeft]=useState<number|null>(null);const [token,setToken]=useState("");const [round,setRound]=useState(0);const tokenRef=useRef("");
+ useEffect(()=>{const read=()=>{try{setMine(JSON.parse(localStorage.getItem(MINE)||"[]"));setVoices(JSON.parse(localStorage.getItem(VOICES)||"{}"));setMoved(JSON.parse(localStorage.getItem(MOVED)||"[]"));}catch{}};read();window.addEventListener(MINE,read);return()=>window.removeEventListener(MINE,read);},[]);
+ useEffect(()=>{tokenRef.current=token;},[token]);
+ // Signed in: today's free move ups, counted on the server.
+ useEffect(()=>{if(!account.token||!API)return;musicApi("/api/extras/allowance",{guest_id:guestId()},account.token).then(d=>setMoveUpLeft(typeof d.move_up_left==="number"?d.move_up_left:0)).catch(()=>setMoveUpLeft(0));},[account.token]);
+ function markMoved(id:string){try{const list=JSON.parse(localStorage.getItem(MOVED)||"[]") as string[];if(!list.includes(id))list.push(id);localStorage.setItem(MOVED,JSON.stringify(list.slice(-20)));window.dispatchEvent(new Event(MINE));}catch{}}
+ async function moveUp(id:string,session?:string){if(!tokenRef.current)throw new Error("One moment, checking your connection…");try{await musicApi("/api/sessions/"+encodeURIComponent(sessionSlug())+"/requests",{priority_id:id,token:tokenRef.current,guest_id:guestId(),...(session?{priority_session:session}:{})},account.token||undefined);markMoved(id);if(!session)setMoveUpLeft(v=>v===null?v:Math.max(0,v-1));void refresh();}finally{setToken("");setRound(v=>v+1);}}
+ // Paying $1 for a move up: Stripe's page, then back here, where the move up is finished.
+ async function payMoveUp(id:string){sessionStorage.setItem(PENDING_MOVE,id);const d=await musicApi("/api/priority/checkout",{priority_id:id,guest_id:guestId(),return_url:location.href.split("#")[0]},account.token||undefined);location.assign(d.url);}
+ useEffect(()=>{try{const url=new URL(location.href);const paid=url.searchParams.get("priority_session");const id=sessionStorage.getItem(PENDING_MOVE);if(!paid||!id)return;url.searchParams.delete("priority_session");history.replaceState(null,"",url.pathname+url.search);sessionStorage.removeItem(PENDING_MOVE);const tryMove=()=>{if(tokenRef.current)void moveUp(id,paid).catch(()=>{});else setTimeout(tryMove,300);};tryMove();}catch{}
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
+ return {mine,voices,moved,moveUp,payMoveUp,moveUpLeft,signedIn:Boolean(account.token),signIn:account.signIn,verification:API?<Verification key={round} quiet onToken={setToken}/>:null};
 }

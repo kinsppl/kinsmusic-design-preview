@@ -26,11 +26,11 @@ function AnnouncementForm(){
  <label className="text-sm font-medium text-ink" htmlFor="announcement-message">Your message</label>
  <textarea id="announcement-message" rows={3} maxLength={200} disabled={busy||submitted} value={message} onChange={e=>{setMessage(e.target.value);setPreview(null);setStatus("");}} placeholder="Happy birthday, Sarah! This next song is for you." className="w-full rounded-xl border border-line bg-white p-3 text-ink"/>
  <p className="text-right text-xs text-muted">{length}/200</p>
- {!preview&&!submitted&&<><Verification key={verification} onToken={setToken}/><button type="button" disabled={busy||!token||!message.trim()||length>200} onClick={()=>void generate()} className="ios-btn ios-filled h-12 w-full disabled:opacity-50">Preview voice</button></>}
+ {!preview&&!submitted&&<><Verification key={verification} onToken={setToken}/><button type="button" disabled={busy||!token||!message.trim()||length>200} onClick={()=>void generate()} className="b primary big w-full disabled:opacity-50">Preview voice</button></>}
  {preview&&<audio controls preload="metadata" className="w-full" src={"data:audio/mpeg;base64,"+preview.audio}/>}
- {preview&&!submitted&&<button type="button" disabled={busy} onClick={()=>void submit()} className="ios-btn ios-filled h-12 w-full disabled:opacity-50">Submit for approval</button>}
+ {preview&&!submitted&&<button type="button" disabled={busy} onClick={()=>void submit()} className="b primary big w-full disabled:opacity-50">Submit for approval</button>}
  <p role="status" aria-live="polite" className="text-sm text-body">{status}</p>
- {submitted&&<button type="button" className="filter-pill lit-pill h-11" onClick={()=>{setSubmitted(false);setPreview(null);setMessage("");setStatus("");}}>Write another message</button>}
+ {submitted&&<button type="button" className="b secondary" onClick={()=>{setSubmitted(false);setPreview(null);setMessage("");setStatus("");}}>Write another message</button>}
  </section>;
 }
-export function AnnouncementTile(){return <BottomSheetTile label="Send a voice announcement" className="filter-pill lit-pill h-12 w-full cursor-pointer text-[15px]" sheet={<AnnouncementForm/>}>Send a voice announcement</BottomSheetTile>;}
+export function AnnouncementTile(){return <BottomSheetTile label="Send a voice announcement" className="b secondary w-full cursor-pointer" sheet={<AnnouncementForm/>}>Send a voice announcement</BottomSheetTile>;}
