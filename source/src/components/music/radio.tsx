@@ -1,0 +1,270 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PauseFilled, PlayFilled } from "@/components/icons";
+import { speakAnnouncement } from "@/components/music/announcement-speech";
+import { liveConfigured, refreshQueue, serverNow, useLiveQueue } from "@/components/music/live-api";
+import { cn } from "@/lib/format";
+
+/*
+ * Kinsmusic radio: anyone can tap Play and hear the music on their own phone.
+ *
+ * The server decides what's on and when each song started, like a radio station. A phone that
+ * taps Play joins at that exact second, so every phone (the one on the speaker too) plays the
+ * same thing. Voice messages are read out first, then the song plays.
+ *
+ * YouTube's rules say its video must be visible while it plays, so the video shows in the
+ * banner, where the bunny is.
+ */
+
+const API = process.env.NEXT_PUBLIC_MUSIC_API_URL || "";
+/** Seconds the server keeps free before a song for its voice message (see supabase/shared-radio.sql). */
+const NOTE_SECONDS = 8;
+
+type YTPlayer = {
+  loadVideoById: (o: { videoId: string; startSeconds?: number }) => void;
+  stopVideo: () => void;
+  seekTo: (s: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  getPlayerState: () => number;
+  destroy: () => void;
+};
+type YTApi = { Player: new (el: HTMLElement, o: Record<string, unknown>) => YTPlayer };
+declare global {
+  interface Window {
+    YT?: YTApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let ytReady: Promise<YTApi> | null = null;
+function loadYouTube(): Promise<YTApi> {
+  ytReady ??= new Promise((resolve) => {
+    if (window.YT?.Player) return resolve(window.YT);
+    const before = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      before?.();
+      if (window.YT) resolve(window.YT);
+    };
+    if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(s);
+    }
+  });
+  return ytReady;
+}
+
+type Radio = {
+  /** False on the preview build (no server), where there is nothing to play. */
+  available: boolean;
+  listening: boolean;
+  toggle: () => void;
+  /** True while a song's video is on screen in the banner. */
+  showVideo: boolean;
+  /** A short tip, for example when the phone needs one tap on the video to turn the sound on. */
+  hint: string;
+  /** Where the YouTube player goes. */
+  mount: React.RefObject<HTMLDivElement | null>;
+};
+
+const RadioContext = createContext<Radio>({ available: false, listening: false, toggle() {}, showVideo: false, hint: "", mount: { current: null } });
+export const useRadio = () => useContext(RadioContext);
+
+export function RadioProvider({ children }: { children: ReactNode }) {
+  return liveConfigured ? <LiveRadio>{children}</LiveRadio> : <>{children}</>;
+}
+
+function LiveRadio({ children }: { children: ReactNode }) {
+  const { queue } = useLiveQueue();
+  const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [hint, setHint] = useState("");
+  const mount = useRef<HTMLDivElement | null>(null);
+  const player = useRef<YTPlayer | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const loaded = useRef<string | null>(null);
+
+  const current = queue?.songs.find((s) => s.status === "playing" && s.started_at) ?? null;
+  const showVideo = listening && Boolean(current?.video_id);
+
+  const stop = useCallback(() => {
+    loaded.current = null;
+    try {
+      player.current?.stopVideo();
+    } catch {}
+    audio.current?.pause();
+    window.speechSynthesis?.cancel();
+    setHint("");
+    setListening(false);
+  }, []);
+
+  const start = useCallback(() => {
+    // Phones only allow sound that starts from a tap, so the voice and the audio player are
+    // switched on here, inside the tap, before anything else.
+    try {
+      const wake = new SpeechSynthesisUtterance(" ");
+      wake.volume = 0;
+      window.speechSynthesis?.speak(wake);
+    } catch {}
+    audio.current ??= new Audio();
+    audio.current.muted = true;
+    void audio.current.play().catch(() => {});
+    audio.current.muted = false;
+    setListening(true);
+    if (player.current) return;
+    void loadYouTube().then((YT) => {
+      if (player.current || !mount.current) return;
+      const el = document.createElement("div");
+      mount.current.replaceChildren(el);
+      player.current = new YT.Player(el, {
+        width: "100%",
+        height: "100%",
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+        events: {
+          onReady: () => setReady(true),
+          onStateChange: (e: { data: number }) => {
+            if (e.data === 1) setHint("");
+            if (e.data === 0) refreshQueue(); // the song ended here: ask for the next one now
+          },
+          onAutoplayBlocked: () => setHint("Tap the video once to turn the sound on."),
+          onError: () => refreshQueue(),
+        },
+      });
+    });
+  }, []);
+
+  // Play whatever is on now, starting at the same second as everyone else.
+  useEffect(() => {
+    if (!listening || !ready || !player.current) return;
+    const p = player.current;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    if (!current) {
+      if (loaded.current) {
+        loaded.current = null;
+        try {
+          p.stopVideo();
+        } catch {}
+        audio.current?.pause();
+      }
+      return;
+    }
+    const key = current.id + current.started_at;
+    if (loaded.current === key) return;
+    loaded.current = key;
+    const startedAt = Date.parse(current.started_at!);
+    const offset = (serverNow() - startedAt) / 1000;
+
+    if (!current.video_id) {
+      // A voice announcement: a short recording, played from the same point as everyone else.
+      try {
+        p.stopVideo();
+      } catch {}
+      const a = (audio.current ??= new Audio());
+      a.src = `${API}/api/announcements/${current.id}/audio`;
+      a.onloadedmetadata = () => {
+        if (offset > 0 && offset < a.duration) a.currentTime = offset;
+      };
+      a.onended = () => refreshQueue();
+      void a.play().catch(() => setHint("Tap Play again to hear the announcement."));
+      return;
+    }
+
+    audio.current?.pause();
+    const note = current.public_note?.trim();
+    const pad = note ? NOTE_SECONDS : 0;
+    const video = current.video_id;
+    if (offset < pad && note) {
+      // The voice message first, then the song.
+      try {
+        p.stopVideo();
+      } catch {}
+      void speakAnnouncement(note).catch(() => {});
+      timers.push(setTimeout(() => p.loadVideoById({ videoId: video }), Math.max(0, (pad - offset) * 1000)));
+    } else {
+      p.loadVideoById({ videoId: video, startSeconds: Math.max(0, offset - pad) });
+    }
+    // If the sound hasn't started a few seconds in, the phone is waiting for one tap on the video.
+    timers.push(
+      setTimeout(() => {
+        try {
+          if (p.getPlayerState() !== 1) setHint("Tap the video once to turn the sound on.");
+        } catch {}
+      }, Math.max(0, (pad - offset) * 1000) + 3500),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [listening, ready, current]);
+
+  // Stay in step: every 10 seconds, if this phone has drifted more than 4 seconds, jump back in line.
+  useEffect(() => {
+    if (!listening || !current?.video_id || !current.started_at) return;
+    const startedAt = Date.parse(current.started_at);
+    const pad = current.public_note?.trim() ? NOTE_SECONDS : 0;
+    const t = setInterval(() => {
+      const p = player.current;
+      if (!p) return;
+      try {
+        const expected = (serverNow() - startedAt) / 1000 - pad;
+        if (expected > 0 && p.getPlayerState() === 1 && Math.abs(p.getCurrentTime() - expected) > 4) p.seekTo(expected, true);
+      } catch {}
+    }, 10000);
+    return () => clearInterval(t);
+  }, [listening, current]);
+
+  // When the song's time is up, ask for the next one right away (the page also checks every 5 seconds).
+  useEffect(() => {
+    if (!listening || !current?.started_at) return;
+    const pad = current.video_id && current.public_note?.trim() ? NOTE_SECONDS : 0;
+    const ends = Date.parse(current.started_at) + ((current.duration_seconds || 240) + pad) * 1000;
+    const t = setTimeout(refreshQueue, Math.max(0, ends - serverNow()) + 1000);
+    return () => clearTimeout(t);
+  }, [listening, current]);
+
+  useEffect(
+    () => () => {
+      try {
+        player.current?.destroy();
+      } catch {}
+      player.current = null;
+    },
+    [],
+  );
+
+  const toggle = useCallback(() => (listening ? stop() : start()), [listening, start, stop]);
+  const value = useMemo<Radio>(() => ({ available: true, listening, toggle, showVideo, hint, mount }), [listening, toggle, showVideo, hint]);
+  return <RadioContext.Provider value={value}>{children}</RadioContext.Provider>;
+}
+
+/** The round Play button in front of the song name. Pause when this phone is playing. */
+export function RadioButton({ className }: { className?: string }) {
+  const { available, listening, toggle } = useRadio();
+  if (!available) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={listening ? "Stop playing on this phone" : "Play the music on this phone"}
+      aria-pressed={listening}
+      className={cn("grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-[#000d33] shadow-[0_2px_8px_rgb(0_0_0/0.35)] active:scale-95", className)}
+    >
+      {listening ? <PauseFilled aria-hidden className="size-4" /> : <PlayFilled aria-hidden className="size-4 translate-x-px" />}
+    </button>
+  );
+}
+
+/** The video area at the top of the banner. It stays in the page (hidden) so the player never reloads. */
+export function RadioScreen() {
+  const { available, showVideo, hint, mount } = useRadio();
+  if (!available) return null;
+  return (
+    <div className={cn("relative w-full bg-black", showVideo ? "block" : "hidden")}>
+      {/* YouTube asks for at least 200px each way, so small phones keep a 200px tall frame. */}
+      <div ref={mount} className="aspect-video min-h-[200px] w-full [&>iframe]:h-full [&>iframe]:w-full" />
+      {hint && (
+        <p role="status" className="pointer-events-none absolute inset-x-3 bottom-3 rounded-full bg-black/70 px-3 py-1.5 text-center text-[13px] leading-[18px] font-semibold text-white">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}

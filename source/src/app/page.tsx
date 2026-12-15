@@ -9,6 +9,7 @@ import { AnalyticsTile } from "@/components/music/analytics-tile";
 import { DonateSheetContent } from "@/components/music/donate-sheet";
 import { MusicTabBar, MusicTabs } from "@/components/music/music-tabs";
 import { TopBar } from "@/components/music/top-bar";
+import { HeroBanner } from "@/components/music/hero-banner";
 import { NoiseBanner } from "@/components/music/noise-banner";
 import { TabsProvider } from "@/components/music/tabs-context";
 import { NoiseTile } from "@/components/music/noise-tile";
@@ -17,7 +18,6 @@ import { PublishedBanners } from "@/components/music/published-banners";
 import { AnnouncementTile } from "@/components/music/announcement-sheet";
 import { SongSearchBar } from "@/components/music/song-search-bar";
 import { ShareButton } from "@/components/preview/share-button";
-import { cn } from "@/lib/format";
 
 /*
  * kinsppl.ca/music: Jaywhy's profile as one tall page. It is built from the
@@ -110,23 +110,12 @@ export default function MusicPage() {
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
         {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
         <header className="md:sticky md:top-[112px]">
-          {/* The hero: a short navy banner. The DJ bunny is its face on the right; on the left, only what's playing and where. Its height is about the bunny's, so the song queue shows sooner. The navy matches the bunny's own background, so no box shows around it. */}
-          <div className={cn(PHOTO_CARD, "flex items-stretch bg-[linear-gradient(180deg,#000d33_0%,#000d33_30%,#06081a_100%)]")}>
-            <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pl-4 text-white">
-              <h1 className="sr-only">Music player</h1>
-              <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
-              <PlayerControls />
-            </div>
-            <Image
-              src="/music/preview/dj-bunny.webp"
-              alt="A white bunny with Kinspeople headphones, DJing"
-              width={313}
-              height={294}
-              unoptimized
-              priority
-              className="pointer-events-none ml-2 w-[44%] max-w-[200px] shrink-0 self-end [mask-image:linear-gradient(to_right,transparent,black_18%),linear-gradient(to_bottom,transparent,black_14%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
-            />
-          </div>
+          {/* The hero: a short navy banner with the DJ bunny, and the Play button that plays the music on this phone. */}
+          <HeroBanner className={PHOTO_CARD}>
+            <h1 className="sr-only">Music player</h1>
+            <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
+            <PlayerControls />
+          </HeroBanner>
         </header>
 
         <div className="flex min-w-0 flex-col gap-3">

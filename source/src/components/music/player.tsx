@@ -12,6 +12,7 @@ import { ArrowUpFilled, PauseFilled, PlayFilled } from "@/components/icons";
 import { BottomSheetTile } from "@/components/music/bottom-sheet";
 import { PrioritySheetContent } from "@/components/music/priority-sheet";
 import { cn } from "@/lib/format";
+import { RadioButton, useRadio } from "@/components/music/radio";
 
 type Song = {
   title: string;
@@ -302,11 +303,12 @@ export function PlayerControls() {
   if(liveConfigured) return <LiveControls/>;
   return <PreviewControls/>;
 }
-function LiveControls(){const {queue,error}=useLiveQueue();const {now}=useTick();const song=queue?.songs.find(s=>s.id===queue.playback?.current_request_id);if(!song)return <div className="w-full text-left"><p className="text-sm text-white/75">{error?"Unavailable":"Waiting for requests"}</p><p className="text-lg font-semibold">Kinsmusic</p></div>;const seconds=Math.max(1,song.duration_seconds||1);const playing=queue?.playback?.status==="playing";const elapsed=playing&&now&&song.started_at?Math.min(seconds,Math.max(0,(now-Date.parse(song.started_at))/1000)):0;return <ControlsView song={{title:song.title,artist:song.channel_title,seconds,cover:"",tag:"Playing"}} elapsed={elapsed} dancing={playing} label={playing?"Playing now":queue?.playback?.status}/>;}
+function LiveControls(){const {queue,error}=useLiveQueue();const {now}=useTick();const song=queue?.songs.find(s=>s.id===queue.playback?.current_request_id);if(!song)return <div className="flex w-full items-center gap-2.5 text-left"><RadioButton/><div><p className="text-sm text-white/75">{error?"Unavailable":"Waiting for requests"}</p><p className="text-lg font-semibold">Kinsmusic</p></div></div>;const seconds=Math.max(1,song.duration_seconds||1);const playing=queue?.playback?.status==="playing";const elapsed=playing&&now&&song.started_at?Math.min(seconds,Math.max(0,(now-Date.parse(song.started_at))/1000)):0;return <ControlsView song={{title:song.title,artist:song.channel_title,seconds,cover:"",tag:"Playing"}} elapsed={elapsed} dancing={playing} label={playing?"Playing now":queue?.playback?.status}/>;}
 function PreviewControls(){const {index}=usePlayer();const {elapsed}=useTick();return <ControlsView song={QUEUE[index]} elapsed={elapsed}/>;}
 function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:number;dancing?:boolean;label?:string}) {
   // A sound shape of its own for each song.
   const shapes = waveShape(song.title, WAVE_BARS);
+  const radio = useRadio();
   // In the last 10 seconds the next song is almost up: the whole wave fills and pulses.
   const almostUp = song.seconds - elapsed <= 10;
   return (
@@ -314,14 +316,14 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
           {/* A play icon says "playing now" without words; a pause icon shows when the music is stopped. */}
-          <p className="flex items-start gap-2 text-[18px] leading-6 font-semibold [overflow-wrap:anywhere]">
-            {dancing ? <PlayFilled aria-hidden className="mt-1 size-4 shrink-0" /> : <PauseFilled aria-hidden className="mt-1 size-4 shrink-0" />}
+          <p className="flex items-start gap-2.5 text-[18px] leading-6 font-semibold [overflow-wrap:anywhere]">
+            {radio.available ? <RadioButton className="-mt-1" /> : dancing ? <PlayFilled aria-hidden className="mt-1 size-4 shrink-0" /> : <PauseFilled aria-hidden className="mt-1 size-4 shrink-0" />}
             <span>
               <span className="sr-only">{label ?? (almostUp ? "Next song almost up" : "Playing now")}: </span>
               {song.title}
             </span>
           </p>
-          <p className="pl-6 text-[14px] leading-5 text-white/75 [overflow-wrap:anywhere]">{song.artist}</p>
+          <p className={cn("text-[14px] leading-5 text-white/75 [overflow-wrap:anywhere]", radio.available ? "pl-[42px]" : "pl-6")}>{song.artist}</p>
         </div>
       </div>
       <div className="flex items-center gap-2.5 text-[12px] leading-4 text-white/85 tabular-nums">

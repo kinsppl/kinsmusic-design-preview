@@ -20,6 +20,11 @@ Do not commit credentials. All Worker secrets belong in Cloudflare secret settin
 3. The Stripe webhook already sends checkout.session.completed; nothing new to add.
 4. The Worker runs every 10 minutes (wrangler.toml [triggers]) to drop holds for songs that were removed or never played.
 
+## Radio (everyone can play)
+1. In the Supabase SQL editor, run supabase/shared-radio.sql once (after the paid extras file). It is safe to run again.
+2. The server now moves the queue on by the clock: each time a phone asks for the queue, songs whose time is up end and the next one starts. Any phone can tap Play in the homepage banner and joins at the same second.
+3. The old /playback page only sends people to the homepage.
+
 ## Worker secrets
 SUPABASE_SERVICE_ROLE_KEY, YOUTUBE_API_KEY, TURNSTILE_SECRET, GUEST_HASH_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
 
