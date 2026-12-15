@@ -7,12 +7,12 @@ import { Card } from "@/components/dashboard/ui";
 import { BottomSheetTile } from "@/components/music/bottom-sheet";
 import { AnalyticsTile } from "@/components/music/analytics-tile";
 import { DonateSheetContent } from "@/components/music/donate-sheet";
-import { MusicTabs } from "@/components/music/music-tabs";
+import { MusicTabBar, MusicTabs } from "@/components/music/music-tabs";
+import { TopBar } from "@/components/music/top-bar";
 import { NoiseBanner } from "@/components/music/noise-banner";
 import { TabsProvider } from "@/components/music/tabs-context";
 import { NoiseTile } from "@/components/music/noise-tile";
-import { LivePill, PlayerControls, PlayerProvider, UpNext } from "@/components/music/player";
-import { VenueMap } from "@/components/music/venue-map";
+import { LiveLine, PlayerControls, PlayerProvider, UpNext } from "@/components/music/player";
 import { PublishedBanners } from "@/components/music/published-banners";
 import { AnnouncementTile } from "@/components/music/announcement-sheet";
 import { SongSearchBar } from "@/components/music/song-search-bar";
@@ -90,39 +90,48 @@ const TILES: { heading: string; body?: string }[] = [
   { heading: "Equity stake", body: "You give me a share of ownership in your project, at an amount we agree on together." },
 ];
 
+const TABS = [
+  { key: "request", label: "Live Playlist" },
+  { key: "resources", label: "Resources" },
+  { key: "more", label: "More" },
+] as const;
+
 export default function MusicPage() {
   return (
-    <main className="min-h-dvh bg-app px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-32" style={BLUE}>
+    <main className="min-h-dvh bg-app px-4 pb-28 md:px-6 md:pb-32" style={BLUE}>
       <PlayerProvider>
       <TabsProvider initial="request">
-      {/* The banner at the very top of the page. */}
-      <div className="mx-auto mb-4 w-full max-w-[430px] md:mb-6 md:max-w-[1080px]">
+      {/* The same top bar as kinsppl.com, with the music tabs in it. */}
+      <TopBar tabs={<MusicTabBar tabs={TABS} />} />
+      {/* The noise banner, under the top bar. */}
+      <div className="mx-auto mt-3 mb-4 w-full max-w-[430px] md:mt-5 md:mb-6 md:max-w-[1080px]">
         <NoiseBanner text="Help us reduce noise harm" button="Learn more" opens="more" scrollTo="noise-limit" />
       </div>
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
         {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
-        <header className="md:sticky md:top-8">
-          <div className={cn(PHOTO_CARD, "aspect-[4/3]")}>
-            <VenueMap venue={VENUE_ADDRESS} />
-            <LivePill venue={VENUE} className="absolute top-3.5 right-3.5 z-10" />
-            <span className="liquid-glass-clear absolute top-3.5 left-3.5 z-10 grid size-16 place-items-center rounded-full bg-[rgb(0_0_0/0.3)]! [background-image:linear-gradient(180deg,rgb(255_255_255/0.16),rgb(255_255_255/0.02)_50%,rgb(255_255_255/0.08))]! border-white/40! shadow-[inset_0_0.5px_0.5px_rgb(255_255_255/0.55),0_2px_8px_rgb(0_0_0/0.18)]!">
-              <Image src="/music/preview/kinspeople-k.png" alt="Kinspeople" width={96} height={96} className="size-10 object-contain" />
-            </span>
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-b from-transparent via-black/45 to-black/85" />
-            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-0.5 p-5 text-center text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.5)]">
+        <header className="md:sticky md:top-[112px]">
+          {/* The hero: a short navy banner. The DJ bunny is its face on the right; on the left, only what's playing and where. Its height is about the bunny's, so the song queue shows sooner. The navy matches the bunny's own background, so no box shows around it. */}
+          <div className={cn(PHOTO_CARD, "flex items-stretch bg-[linear-gradient(180deg,#000d33_0%,#000d33_30%,#06081a_100%)]")}>
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pl-4 text-white">
               <h1 className="sr-only">Music player</h1>
+              <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
               <PlayerControls />
             </div>
+            <Image
+              src="/music/preview/dj-bunny.webp"
+              alt="A white bunny with Kinspeople headphones, DJing"
+              width={313}
+              height={294}
+              unoptimized
+              priority
+              className="pointer-events-none ml-2 w-[44%] max-w-[200px] shrink-0 self-end [mask-image:linear-gradient(to_right,transparent,black_18%),linear-gradient(to_bottom,transparent,black_14%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
+            />
           </div>
         </header>
 
         <div className="flex min-w-0 flex-col gap-3">
           <MusicTabs
-            tabs={[
-              { key: "request", label: "Live Playlist" },
-              { key: "resources", label: "Resources" },
-              { key: "more", label: "More" },
-            ]}
+            tabs={TABS}
             hideFooterOn="request"
             footer={
               <footer className="card mt-5 flex flex-col gap-4 p-[22px]">

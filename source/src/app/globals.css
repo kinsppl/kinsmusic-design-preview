@@ -739,3 +739,17 @@ dialog.kp-dialog::backdrop {
 .filter-pill.lit-pill[aria-pressed="true"]::after {
   background: #8e8e93;
 }
+
+/* The sound bars on the player: each bar stretches up and down on its own. Only transform changes, which phones draw cheaply. */
+@keyframes kp-dance {
+  0%, 100% { transform: scaleY(0.55); }
+  50% { transform: scaleY(1); }
+}
+.kp-dance {
+  animation: kp-dance var(--kp-dance-speed, 0.8s) ease-in-out var(--kp-dance-offset, 0s) infinite;
+  will-change: transform;
+}
+[data-offscreen="1"] .kp-dance { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .kp-dance { animation: none; }
+}

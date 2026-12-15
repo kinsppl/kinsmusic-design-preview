@@ -1,0 +1,75 @@
+"use client";
+
+import { UserRound } from "lucide-react"; // no design-system icon for a person yet
+import { BottomSheetTile } from "@/components/music/bottom-sheet";
+import { liveConfigured, useGuestAccount } from "@/components/music/live-api";
+import { RingButton } from "@/components/music/ring-button";
+import { ChevronLeft } from "@/components/icons";
+import { cn } from "@/lib/format";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+/*
+ * The top bar from kinsppl.com: a round raised back button to kinsppl.com with the Kinsmusic
+ * logo beside it, the section tabs in the middle, and Get started on the right (Kinsmusic has
+ * no Store button). Kinsmusic is a Kinsppl product, so it wears the same bar.
+ */
+
+const SITE = "https://kinsppl.com/";
+
+/** The raised round button in the page colour (the K and Store buttons on kinsppl.com); used for the profile circle. */
+const LOGO = "bg-[var(--color-app)] border border-black/[0.04] shadow-[4px_4px_8px_rgb(0_0_0/0.10),-4px_-4px_8px_rgb(255_255_255/0.90)]";
+
+/** Get started for guests (opens Google sign-up), or their profile circle once signed in. */
+function Account() {
+  const { token, signIn, signOut } = useGuestAccount();
+  if (!liveConfigured) return <RingButton>Get started</RingButton>;
+  if (!token) return <RingButton onClick={signIn}>Get started</RingButton>;
+  return (
+    <BottomSheetTile
+      label="Your account"
+      className={cn(LOGO, "grid size-12 shrink-0 cursor-pointer place-items-center rounded-full text-black/80 hover:text-black md:size-[60px]")}
+      sheet={
+        <div className="flex flex-col items-center gap-4 pt-2 text-center">
+          <span className={cn(LOGO, "grid size-16 place-items-center rounded-full text-black/80")}>
+            <UserRound className="size-8" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink">You&rsquo;re signed in</h2>
+            <p className="mt-1 text-[15px] leading-[22px] text-body">No ads, and 1 free voice message and 1 free move up every day.</p>
+          </div>
+          <button type="button" onClick={signOut} className="b secondary big w-full">
+            Sign out
+          </button>
+        </div>
+      }
+    >
+      <UserRound className="size-[22px] md:size-[26px]" aria-hidden />
+    </BottomSheetTile>
+  );
+}
+
+export function TopBar({ tabs }: { tabs: ReactNode }) {
+  return (
+    <header className="sticky top-0 z-30 mx-auto flex w-full max-w-[1080px] items-center gap-2 pt-4 pb-1 max-sm:flex-wrap max-sm:justify-between max-sm:pb-0 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3 md:pt-7 md:pb-0.5">
+      {/* Left: a round raised (neumorphic) back button to kinsppl.com, then the Kinsmusic logo, which goes to the top of this page. */}
+      <div className="flex shrink-0 items-center gap-3 sm:justify-self-start">
+        {/* 44px: the smallest comfortable tap size, and in scale with the logo beside it. */}
+        <a href={SITE} aria-label="Back to Kinsppl" className={cn(LOGO, "grid size-11 shrink-0 place-items-center rounded-full text-black/80 hover:text-black md:size-12")}>
+          <ChevronLeft className="size-6" />
+        </a>
+        <Link href="/" aria-label="Kinsmusic home" className="shrink-0 rounded-md">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static logo */}
+          <img src="/music/preview/brand/kinsmusic-wordmark.png" alt="Kinsmusic" width={140} height={28} className="h-6 w-auto md:h-7" />
+        </Link>
+      </div>
+      {/* Padding gives the tab bar's shadow room inside the scrolling row; the negative margins keep the layout in place. */}
+      <nav aria-label="Sections" className="no-scrollbar pointer-events-none -mx-3 -my-4 flex min-w-0 flex-1 overflow-x-auto px-3 py-4 max-sm:order-1 max-sm:flex-none max-sm:basis-[calc(100%+1.5rem)]">
+        {tabs}
+      </nav>
+      <div className="flex items-center justify-end gap-2">
+        <Account />
+      </div>
+    </header>
+  );
+}
