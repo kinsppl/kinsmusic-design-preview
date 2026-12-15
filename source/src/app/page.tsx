@@ -11,8 +11,7 @@ import { MusicTabs } from "@/components/music/music-tabs";
 import { NoiseBanner } from "@/components/music/noise-banner";
 import { TabsProvider } from "@/components/music/tabs-context";
 import { NoiseTile } from "@/components/music/noise-tile";
-import { LivePill, PlayerControls, PlayerProvider, UpNext } from "@/components/music/player";
-import { VenueMap } from "@/components/music/venue-map";
+import { LiveLine, PlayerControls, PlayerProvider, UpNext } from "@/components/music/player";
 import { PublishedBanners } from "@/components/music/published-banners";
 import { AnnouncementTile } from "@/components/music/announcement-sheet";
 import { SongSearchBar } from "@/components/music/song-search-bar";
@@ -102,11 +101,8 @@ export default function MusicPage() {
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
         {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
         <header className="md:sticky md:top-8">
-          {/* Details on the left, the DJ bunny on the right. The text wraps onto new lines instead of running under the bunny, and the card grows to fit; it is never shorter than 4:3. */}
-          <div className={cn(PHOTO_CARD, "grid grid-cols-[minmax(0,1fr)]")}>
-            <VenueMap venue={VENUE_ADDRESS} pin={false} />
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-b from-transparent via-black/45 to-black/85" />
-            {/* The bunny's own navy background fades into the card on its top and left edges, so no box shows. */}
+          {/* The hero: plain navy, the DJ bunny on the right, the details on the left. The navy is the same as the bunny's own background, so the bunny sits in the card with no box around it. Text wraps onto new lines and the card grows to fit; it is never shorter than 4:3. */}
+          <div className={cn(PHOTO_CARD, "grid grid-cols-[minmax(0,1fr)] bg-[linear-gradient(180deg,#000d33_0%,#000d33_42%,#06081a_100%)]")}>
             <Image
               src="/music/preview/dj-bunny.webp"
               alt="A white bunny with Kinspeople headphones, DJing"
@@ -114,22 +110,12 @@ export default function MusicPage() {
               height={294}
               unoptimized
               priority
-              className="pointer-events-none absolute right-0 bottom-0 z-[5] w-[44%] [mask-image:linear-gradient(to_right,transparent,black_22%),linear-gradient(to_bottom,transparent,black_22%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
+              className="pointer-events-none absolute right-0 bottom-0 w-[54%] [mask-image:linear-gradient(to_right,transparent,black_24%),linear-gradient(to_bottom,transparent,black_24%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
             />
             <div aria-hidden className="col-start-1 row-start-1 aspect-[4/3]" />
-            <div className="relative z-10 col-start-1 row-start-1 flex w-[56%] flex-col justify-between gap-4 py-3.5 pl-3.5">
-              <div className="flex flex-col items-start gap-2">
-            <span className="liquid-glass-clear grid size-16 place-items-center rounded-full bg-[rgb(0_0_0/0.3)]! [background-image:linear-gradient(180deg,rgb(255_255_255/0.16),rgb(255_255_255/0.02)_50%,rgb(255_255_255/0.08))]! border-white/40! shadow-[inset_0_0.5px_0.5px_rgb(255_255_255/0.55),0_2px_8px_rgb(0_0_0/0.18)]!">
-              <Image src="/music/preview/kinspeople-k.png" alt="Kinspeople" width={96} height={96} className="size-10 object-contain" />
-            </span>
-                <LivePill venue={VENUE} />
-                {/* The address, with the same speaker pin the map used. */}
-                <span className="flex max-w-full items-start gap-1.5 rounded-[14px] bg-white/95 px-3 py-1 text-left text-[12px] leading-4 font-semibold text-[#0e2250] shadow-[0_2px_8px_rgb(0_0_0/0.25)] [overflow-wrap:anywhere]">
-                  <span aria-hidden className="mt-px grid size-3.5 shrink-0 place-items-center rounded-full bg-[#5b8cff] ring-2 ring-white" />
-                  {VENUE_ADDRESS}
-                </span>
-              </div>
-              <div className="flex flex-col text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.5)]">
+            <div className="relative col-start-1 row-start-1 flex w-[50%] flex-col justify-between gap-5 py-5 pl-5">
+              <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
+              <div className="flex flex-col text-white">
                 <h1 className="sr-only">Music player</h1>
                 <PlayerControls />
               </div>

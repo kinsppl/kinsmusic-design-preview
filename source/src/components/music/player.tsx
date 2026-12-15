@@ -252,6 +252,28 @@ function danceStyle(i: number): CSSProperties {
   return { "--kp-dance-speed": `${speed.toFixed(2)}s`, "--kp-dance-offset": `${offset.toFixed(2)}s` } as CSSProperties;
 }
 
+/** The quiet version for the hero card: a glowing dot, "Live" and the place, with the address under it. Plain text, no pill. */
+export function LiveLine({ venue, address }: { venue: string; address: string }) {
+  return liveConfigured ? <LiveLineLive venue={venue} address={address} /> : <LiveLineView venue={venue} address={address} live />;
+}
+function LiveLineLive({ venue, address }: { venue: string; address: string }) {
+  const { queue } = useLiveQueue();
+  return <LiveLineView venue={queue?.session.venue || venue} address={address} live={Boolean(queue)} />;
+}
+function LiveLineView({ venue, address, live }: { venue: string; address: string; live: boolean }) {
+  return (
+    <div className="flex flex-col gap-0.5 text-left [overflow-wrap:anywhere]">
+      <p className="flex items-start gap-2 text-[13px] leading-[18px] font-semibold text-white">
+        <span aria-hidden className={cn("mt-[5px] block size-2 shrink-0 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
+        <span>
+          {live ? "Live" : "Offline"} · {venue}
+        </span>
+      </p>
+      <p className="pl-4 text-[12px] leading-4 text-white/55">{address}</p>
+    </div>
+  );
+}
+
 /** The Live pill: the same dark liquid glass pill the Kinspeople cards use over photos. Put it in a corner of the card. */
 export function LivePill({ className, venue }: { className?: string; venue: string }) {
   return liveConfigured?<LiveVenue className={className} venue={venue}/>:<PreviewLivePill className={className} venue={venue}/>;
