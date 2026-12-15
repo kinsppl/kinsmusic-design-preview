@@ -53,14 +53,14 @@ export function TopBar({ tabs }: { tabs: ReactNode }) {
   return (
     <header className="sticky top-0 z-30 mx-auto flex w-full max-w-[1080px] items-center gap-2 pt-4 pb-1 max-sm:flex-wrap max-sm:justify-between max-sm:pb-0 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3 md:pt-7 md:pb-0.5">
       {/* Left: a round raised (neumorphic) back button to kinsppl.com, then the Kinsmusic logo, which goes to the top of this page. */}
-      <div className="flex shrink-0 items-center gap-3 sm:justify-self-start">
+      <div className="flex h-12 shrink-0 items-center gap-3 sm:justify-self-start md:h-[60px]">
         {/* 44px: the smallest comfortable tap size, and in scale with the logo beside it. */}
         <a href={SITE} aria-label="Back to Kinsppl" className={cn(LOGO, "grid size-11 shrink-0 place-items-center rounded-full text-black/80 hover:text-black md:size-12")}>
           <ChevronLeft className="size-6" />
         </a>
         <Link href="/" aria-label="Kinsmusic home" className="shrink-0 rounded-md">
           {/* eslint-disable-next-line @next/next/no-img-element -- a small static logo */}
-          <img src="/music/preview/brand/kinsmusic-wordmark.png" alt="Kinsmusic" width={140} height={28} className="h-6 w-auto md:h-7" />
+          <img src="/music/preview/brand/kinsmusic-wordmark.png" alt="Kinsmusic" width={100} height={20} className="h-5 w-auto md:h-[23px]" />
         </Link>
       </div>
       {/* Padding gives the tab bar's shadow room inside the scrolling row; the negative margins keep the layout in place. */}
