@@ -101,8 +101,13 @@ export default function MusicPage() {
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
         {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
         <header className="md:sticky md:top-8">
-          {/* The hero: plain navy, the DJ bunny on the right, the details on the left. The navy is the same as the bunny's own background, so the bunny sits in the card with no box around it. Text wraps onto new lines and the card grows to fit; it is never shorter than 4:3. */}
-          <div className={cn(PHOTO_CARD, "grid grid-cols-[minmax(0,1fr)] bg-[linear-gradient(180deg,#000d33_0%,#000d33_42%,#06081a_100%)]")}>
+          {/* The hero: a short navy banner. The DJ bunny is its face on the right; on the left, only what's playing and where. Its height is about the bunny's, so the song queue shows sooner. The navy matches the bunny's own background, so no box shows around it. */}
+          <div className={cn(PHOTO_CARD, "flex items-stretch bg-[linear-gradient(180deg,#000d33_0%,#000d33_30%,#06081a_100%)]")}>
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pl-4 text-white">
+              <h1 className="sr-only">Music player</h1>
+              <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
+              <PlayerControls />
+            </div>
             <Image
               src="/music/preview/dj-bunny.webp"
               alt="A white bunny with Kinspeople headphones, DJing"
@@ -110,16 +115,8 @@ export default function MusicPage() {
               height={294}
               unoptimized
               priority
-              className="pointer-events-none absolute right-0 bottom-0 w-[54%] [mask-image:linear-gradient(to_right,transparent,black_24%),linear-gradient(to_bottom,transparent,black_24%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
+              className="pointer-events-none ml-2 w-[44%] max-w-[200px] shrink-0 self-end [mask-image:linear-gradient(to_right,transparent,black_18%),linear-gradient(to_bottom,transparent,black_14%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
             />
-            <div aria-hidden className="col-start-1 row-start-1 aspect-[4/3]" />
-            <div className="relative col-start-1 row-start-1 flex w-[50%] flex-col justify-between gap-5 py-5 pl-5">
-              <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
-              <div className="flex flex-col text-white">
-                <h1 className="sr-only">Music player</h1>
-                <PlayerControls />
-              </div>
-            </div>
           </div>
         </header>
 

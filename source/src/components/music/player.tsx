@@ -262,15 +262,19 @@ function LiveLineLive({ venue, address }: { venue: string; address: string }) {
 }
 function LiveLineView({ venue, address, live }: { venue: string; address: string; live: boolean }) {
   return (
-    <div className="flex flex-col gap-0.5 text-left [overflow-wrap:anywhere]">
-      <p className="flex items-start gap-2 text-[13px] leading-[18px] font-semibold text-white">
-        <span aria-hidden className={cn("mt-[5px] block size-2 shrink-0 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
-        <span>
-          {live ? "Live" : "Offline"} · {venue}
-        </span>
-      </p>
-      <p className="pl-4 text-[12px] leading-4 text-white/55">{address}</p>
-    </div>
+    // The place opens in maps, so the address is one tap away without taking up room.
+    <a
+      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${live ? "Live" : "Offline"} at ${venue}, ${address}. Opens in maps`}
+      className="flex items-start gap-2 text-left text-[13px] leading-[18px] font-semibold text-white/90 [overflow-wrap:anywhere]"
+    >
+      <span aria-hidden className={cn("mt-[5px] block size-2 shrink-0 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
+      <span>
+        {live ? "Live" : "Offline"} · <span className="underline decoration-white/30 underline-offset-2">{venue}</span>
+      </span>
+    </a>
   );
 }
 
@@ -306,7 +310,7 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
   // In the last 10 seconds the next song is almost up: the whole wave fills and pulses.
   const almostUp = song.seconds - elapsed <= 10;
   return (
-    <div className="flex w-full flex-col gap-3 text-left">
+    <div className="flex w-full flex-col gap-2 text-left">
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[11px] leading-4 font-semibold tracking-[0.08em] text-white/70 uppercase">
@@ -318,12 +322,10 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
         </div>
       </div>
       <div className="flex items-center gap-2.5 text-[12px] leading-4 text-white/85 tabular-nums">
-        <span className="shrink-0">
-          {mmss(elapsed)}
-        </span>
+        <span className="sr-only">{mmss(elapsed)} of {mmss(song.seconds)}</span>
         <div
           ref={pauseOffscreen}
-          className={cn("flex h-8 min-w-0 flex-1 items-center gap-px", almostUp && "animate-pulse")}
+          className={cn("flex h-6 min-w-0 flex-1 items-center gap-px", almostUp && "animate-pulse")}
           role="progressbar"
           aria-label="Song progress"
           aria-valuemin={0}
@@ -344,9 +346,6 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
             );
           })}
         </div>
-        <span className="shrink-0 text-right">
-          {mmss(song.seconds)}
-        </span>
       </div>
     </div>
   );
