@@ -142,7 +142,7 @@ function waveShape(seed: string, count: number): number[] {
 }
 
 /** How many thin bars make up the progress wave on the player. */
-const WAVE_BARS = 40;
+const WAVE_BARS = 24;
 
 /**
  * Plays the queue like a live stream: it starts by itself, plays the first song on
@@ -261,7 +261,7 @@ function PreviewLivePill({ className, venue, live=true }: { className?: string; 
   return (
     <span
       className={cn(
-        "liquid-glass-clear bg-[rgb(0_0_0/0.3)]! [background-image:linear-gradient(180deg,rgb(255_255_255/0.16),rgb(255_255_255/0.02)_50%,rgb(255_255_255/0.08))]! border-white/40! shadow-[inset_0_0.5px_0.5px_rgb(255_255_255/0.55),0_2px_8px_rgb(0_0_0/0.18)]! flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] leading-[18px] font-medium text-white",
+        "liquid-glass-clear bg-[rgb(0_0_0/0.3)]! [background-image:linear-gradient(180deg,rgb(255_255_255/0.16),rgb(255_255_255/0.02)_50%,rgb(255_255_255/0.08))]! border-white/40! shadow-[inset_0_0.5px_0.5px_rgb(255_255_255/0.55),0_2px_8px_rgb(0_0_0/0.18)]! flex max-w-full items-center gap-1.5 rounded-[18px] px-3.5 py-1.5 text-left text-[13px] leading-[18px] font-medium text-white [overflow-wrap:anywhere]",
         className,
       )}
     >
@@ -291,17 +291,17 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
             <PlayFilled className="size-3 shrink-0" />
             {label ?? (almostUp ? "Next song almost up" : "Playing now")}
           </p>
-          <p className="truncate text-[18px] leading-6 font-semibold">{song.title}</p>
-          <p className="truncate text-[14px] leading-5 text-white/75">{song.artist}</p>
+          <p className="text-[18px] leading-6 font-semibold [overflow-wrap:anywhere]">{song.title}</p>
+          <p className="text-[14px] leading-5 text-white/75 [overflow-wrap:anywhere]">{song.artist}</p>
         </div>
       </div>
       <div className="flex items-center gap-2.5 text-[12px] leading-4 text-white/85 tabular-nums">
-        <span className="w-10">
+        <span className="shrink-0">
           {mmss(elapsed)}
         </span>
         <div
           ref={pauseOffscreen}
-          className={cn("flex h-8 flex-1 items-center gap-[2px]", almostUp && "animate-pulse")}
+          className={cn("flex h-8 min-w-0 flex-1 items-center gap-px", almostUp && "animate-pulse")}
           role="progressbar"
           aria-label="Song progress"
           aria-valuemin={0}
@@ -322,7 +322,7 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
             );
           })}
         </div>
-        <span className="w-10 text-right">
+        <span className="shrink-0 text-right">
           {mmss(song.seconds)}
         </span>
       </div>

@@ -5,7 +5,8 @@ import { Speaker } from "lucide-react"; // no design-system icon for a speaker y
  * streets, a green park, and a pin with rings spreading out of it like sound.
  * It is a picture in our own colours, not a real map, so it matches the app.
  */
-export function VenueMap({ venue }: { venue: string }) {
+/** `pin={false}` leaves out the pin and address, for when the card shows the address itself. */
+export function VenueMap({ venue, pin = true }: { venue: string; pin?: boolean }) {
   return (
     <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#0e2250]">
       <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
@@ -48,6 +49,7 @@ export function VenueMap({ venue }: { venue: string }) {
         <ellipse cx="200" cy="156" rx="24" ry="16" fill="none" stroke="#bcd3ff" strokeWidth="1.5" opacity="0.7" />
       </svg>
       {/* The pin, with rings that spread out like sound */}
+      {pin && <>
       <div className="absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2">
         <span className="absolute -inset-5 animate-ping rounded-full bg-[#7fa8ff]/50 [animation-duration:2.4s]" />
         <span className="absolute -inset-9 animate-ping rounded-full bg-[#7fa8ff]/30 [animation-delay:0.8s] [animation-duration:2.4s]" />
@@ -59,6 +61,7 @@ export function VenueMap({ venue }: { venue: string }) {
       <span className="absolute top-[52%] left-1/2 -mt-[52px] -translate-x-1/2 rounded-full bg-white/95 px-3 py-1 text-[12px] leading-4 font-semibold whitespace-nowrap text-[#0e2250] shadow-[0_2px_8px_rgb(0_0_0/0.25)]">
         {venue}
       </span>
+      </>}
     </div>
   );
 }
