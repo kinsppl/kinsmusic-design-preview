@@ -7,7 +7,8 @@ import { Card } from "@/components/dashboard/ui";
 import { BottomSheetTile } from "@/components/music/bottom-sheet";
 import { AnalyticsTile } from "@/components/music/analytics-tile";
 import { DonateSheetContent } from "@/components/music/donate-sheet";
-import { MusicTabs } from "@/components/music/music-tabs";
+import { MusicTabBar, MusicTabs } from "@/components/music/music-tabs";
+import { TopBar } from "@/components/music/top-bar";
 import { NoiseBanner } from "@/components/music/noise-banner";
 import { TabsProvider } from "@/components/music/tabs-context";
 import { NoiseTile } from "@/components/music/noise-tile";
@@ -89,18 +90,26 @@ const TILES: { heading: string; body?: string }[] = [
   { heading: "Equity stake", body: "You give me a share of ownership in your project, at an amount we agree on together." },
 ];
 
+const TABS = [
+  { key: "request", label: "Live Playlist" },
+  { key: "resources", label: "Resources" },
+  { key: "more", label: "More" },
+] as const;
+
 export default function MusicPage() {
   return (
-    <main className="min-h-dvh bg-app px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-32" style={BLUE}>
+    <main className="min-h-dvh bg-app px-4 pb-28 md:px-6 md:pb-32" style={BLUE}>
       <PlayerProvider>
       <TabsProvider initial="request">
-      {/* The banner at the very top of the page. */}
-      <div className="mx-auto mb-4 w-full max-w-[430px] md:mb-6 md:max-w-[1080px]">
+      {/* The same top bar as kinsppl.com, with the music tabs in it. */}
+      <TopBar tabs={<MusicTabBar tabs={TABS} />} />
+      {/* The noise banner, under the top bar. */}
+      <div className="mx-auto mt-3 mb-4 w-full max-w-[430px] md:mt-5 md:mb-6 md:max-w-[1080px]">
         <NoiseBanner text="Help us reduce noise harm" button="Learn more" opens="more" scrollTo="noise-limit" />
       </div>
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
         {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
-        <header className="md:sticky md:top-8">
+        <header className="md:sticky md:top-[112px]">
           {/* The hero: a short navy banner. The DJ bunny is its face on the right; on the left, only what's playing and where. Its height is about the bunny's, so the song queue shows sooner. The navy matches the bunny's own background, so no box shows around it. */}
           <div className={cn(PHOTO_CARD, "flex items-stretch bg-[linear-gradient(180deg,#000d33_0%,#000d33_30%,#06081a_100%)]")}>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pl-4 text-white">
@@ -122,11 +131,7 @@ export default function MusicPage() {
 
         <div className="flex min-w-0 flex-col gap-3">
           <MusicTabs
-            tabs={[
-              { key: "request", label: "Live Playlist" },
-              { key: "resources", label: "Resources" },
-              { key: "more", label: "More" },
-            ]}
+            tabs={TABS}
             hideFooterOn="request"
             footer={
               <footer className="card mt-5 flex flex-col gap-4 p-[22px]">

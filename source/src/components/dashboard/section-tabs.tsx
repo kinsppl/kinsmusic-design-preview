@@ -4,10 +4,10 @@ import { useLayoutEffect, useRef, type ComponentType } from "react";
 import { cn } from "@/lib/format";
 
 /*
- * The home page's section switcher as one connected Liquid Glass capsule,
- * like an iOS 26 segmented control: the tabs sit on a single frosted bar and
- * a white thumb slides under the selected one. Sections marked `soon` show
- * but can't be picked.
+ * The home page's section switcher as one connected neumorphic-inner capsule.
+ * A single glass pill slides from tab to tab when the selection changes — it
+ * never just appears. All tabs use the same ink-black text colour (no weight
+ * or opacity change between states); the sliding pill is the only indicator.
  */
 
 export interface Section {
@@ -29,21 +29,19 @@ export function SectionTabs({
   className?: string;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLSpanElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
 
-  // Move the thumb under the selected tab, and keep it there when the bar resizes.
-  // Writes to the DOM directly, so there's no extra render.
+  // Measure the selected tab and slide the glass pill under it.
   useLayoutEffect(() => {
     const bar = barRef.current;
-    const thumb = thumbRef.current;
-    if (!bar || !thumb) return;
+    const pill = pillRef.current;
+    if (!bar || !pill) return;
     const place = () => {
       const tab = bar.querySelector<HTMLElement>(`[data-section="${active}"]`);
       if (!tab) return;
-      thumb.style.width = `${tab.offsetWidth}px`;
-      thumb.style.transform = `translateX(${tab.offsetLeft}px)`;
-      // First placement happens without the slide, so it doesn't fly in from the left.
-      if (!thumb.dataset.ready) requestAnimationFrame(() => (thumb.dataset.ready = "1"));
+      pill.style.width = `${tab.offsetWidth}px`;
+      pill.style.transform = `translateX(${tab.offsetLeft}px)`;
+      if (!pill.dataset.ready) requestAnimationFrame(() => (pill.dataset.ready = "1"));
     };
     place();
     const observer = new ResizeObserver(place);
@@ -55,26 +53,28 @@ export function SectionTabs({
     <div
       ref={barRef}
       className={cn(
-        "liquid-glass relative flex items-center rounded-full p-1 md:p-1.5",
-        // A shorter drop shadow than the default glass, so the scrolling row around it doesn't clip it.
-        "shadow-[0_4px_14px_-4px_rgb(0_0_0/0.2),0_1px_4px_rgb(0_0_0/0.06),inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.45),inset_0_0_0_0.5px_rgb(0_0_0/0.05)]",
+        "relative inline-flex items-center rounded-full p-1 md:p-1.5",
+        "bg-[var(--color-app)]",
+        "border border-black/[0.05]",
+        "shadow-[inset_4px_4px_10px_rgb(0_0_0/0.10),inset_-4px_-4px_10px_rgb(255_255_255/0.95)]",
         className,
       )}
     >
+      {/* Sliding glass pill — moves under the selected tab, never just appears. */}
       <span
-        ref={thumbRef}
+        ref={pillRef}
         aria-hidden
         className={cn(
-          "absolute top-1 bottom-1 left-0 rounded-full border border-black/[0.06] bg-white md:top-1.5 md:bottom-1.5",
-          "shadow-[0_3px_12px_rgb(0_0_0/0.14),0_1px_2px_rgb(0_0_0/0.06),inset_0_1px_0_rgb(255_255_255)]",
-          "data-[ready]:transition-[transform,width] data-[ready]:duration-[380ms] data-[ready]:ease-[cubic-bezier(0.3,1.25,0.5,1)] motion-reduce:!transition-none",
+          "absolute top-1 bottom-1 left-0 rounded-full liquid-glass z-10 md:top-1.5 md:bottom-1.5",
+          "shadow-[0_2px_6px_rgb(0_0_0/0.08)]",
+          "transition-[transform,width] duration-300 ease-out",
         )}
       />
       {sections.map((s) => {
         const selected = s.key === active;
         const cls = cn(
-          "relative z-10 inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-[14px] leading-5 tracking-[-0.02em] sm:px-4 sm:text-[15px] whitespace-nowrap transition-[color,transform] duration-200 md:h-12 md:gap-2.5 md:px-5 md:text-[18px] md:leading-6",
-          selected ? "font-semibold text-black" : "font-medium text-black/65",
+          "relative z-20 inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-[14px] leading-5 tracking-[-0.02em] sm:px-4 sm:text-[15px] whitespace-nowrap md:h-12 md:gap-2.5 md:px-5 md:text-[18px] md:leading-6",
+          "font-semibold text-black",
         );
         const content = (
           <>
@@ -84,7 +84,7 @@ export function SectionTabs({
           </>
         );
         return s.soon ? (
-          <span key={s.key} data-section={s.key} aria-disabled className={cn(cls, "cursor-default opacity-45 max-sm:hidden")}>
+          <span key={s.key} data-section={s.key} aria-disabled className={cn(cls, "cursor-default text-black/40 max-sm:hidden")}>
             {content}
             <span className="sr-only">(coming soon)</span>
           </span>
@@ -95,7 +95,7 @@ export function SectionTabs({
             data-section={s.key}
             aria-pressed={selected}
             onClick={() => onSelect(s.key)}
-            className={cn(cls, "cursor-pointer active:scale-95", !selected && "hover:text-black")}
+            className={cn(cls, "cursor-pointer")}
           >
             {content}
           </button>
