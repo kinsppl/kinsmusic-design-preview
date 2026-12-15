@@ -9,6 +9,7 @@ import { HeartOutline, Search } from "@/components/icons";
 import { BottomSheetTile, useSheetBack } from "@/components/music/bottom-sheet";
 import { DonateSheetContent } from "@/components/music/donate-sheet";
 import { speakAnnouncement } from "@/components/music/announcement-speech";
+import { cn } from "@/lib/format";
 import { ExtrasNoticeSheet } from "@/components/music/extras-notices";
 import { useTabs } from "@/components/music/tabs-context";
 import { guestId, musicApi, rememberRequest, rememberVoice, sessionSlug, useGuestAccount, useLiveQueue, Verification } from "./live-api";
@@ -26,7 +27,7 @@ const SONGS: Pick[] = [
   { title: "Reckless Love", artist: "Cory Asbury" },
 ];
 
-const EXAMPLE_NOTES = ["For my mom, she loves this one", "Happy birthday to my brother!", "For everyone here tonight"];
+const EXAMPLE_NOTES = ["For my mom, she loves this one", "Happy birthday to my brother!", "For everyone here tonight", "Congrats to the happy couple!", "Thank you for the music!"];
 const NOTE_LIMIT = 100;
 /** Remembers the search-full state, so the sheet reopens when a guest comes back from YouTube. */
 const MEMORY = "kinsmusic_link_backup";
@@ -566,9 +567,10 @@ function VoiceStep({ song, note, setNote, signedIn, freeLeft, onAdd }: { song: F
         <span className="self-end text-[12px] leading-4 text-muted tabular-nums">
           {note.length}/{NOTE_LIMIT}
         </span>
-        <div className="flex flex-wrap gap-1.5">
+        {/* One row that slides sideways, running to the sheet's edges. */}
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-1" aria-label="Message ideas">
           {EXAMPLE_NOTES.map((example) => (
-            <button key={example} type="button" aria-pressed={note === example} onClick={() => setNote(example)} className={note === example ? "kp-chip on" : "kp-chip"}>
+            <button key={example} type="button" aria-pressed={note === example} onClick={() => setNote(example)} className={cn(note === example ? "kp-chip on" : "kp-chip", "shrink-0 snap-start whitespace-nowrap")}>
               {example}
             </button>
           ))}
@@ -590,7 +592,11 @@ function VoiceStep({ song, note, setNote, signedIn, freeLeft, onAdd }: { song: F
           {playing ? <Square className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           {playing ? "Stop" : "Play my message (free)"}
         </button>
-        {error && <p className="kp-help m-0!">{error}</p>}
+        {error ? (
+          <p role="alert" className="m-0 text-[13px] leading-[18px] text-bad">{error}</p>
+        ) : (
+          <p className="kp-help m-0!">{playing ? "Playing on your phone now." : "Can't hear it? Take your phone off silent."}</p>
+        )}
       </div>
       <button type="button" disabled={!text} onClick={onAdd} className="b primary big w-full">
         {free ? "Add message (free)" : `Add message · $${VOICE_PRICE}`}
