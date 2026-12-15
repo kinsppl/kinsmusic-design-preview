@@ -9,8 +9,8 @@ import type { ReactNode } from "react";
 
 /*
  * The top bar from kinsppl.com, copied as it is: the round K button (the wordmark pill on
- * phones), the section tabs in the middle, and the round Store button with Get started on
- * the right. Kinsmusic is a Kinsppl product, so it wears the same bar.
+ * phones), the section tabs in the middle, and Get started on the right (Kinsmusic has no
+ * Store button). Kinsmusic is a Kinsppl product, so it wears the same bar.
  */
 
 const SITE = "https://kinsppl.com/";
@@ -19,17 +19,6 @@ const SITE = "https://kinsppl.com/";
 const LOGO = "bg-[var(--color-app)] border border-black/[0.04] shadow-[4px_4px_8px_rgb(0_0_0/0.10),-4px_-4px_8px_rgb(255_255_255/0.90)]";
 const GLASS =
   "liquid-glass shadow-[0_4px_14px_-4px_rgb(0_0_0/0.2),0_1px_4px_rgb(0_0_0/0.06),inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.45),inset_0_0_0_0.5px_rgb(0_0_0/0.05)]";
-
-function StoreIcon({ className }: { className?: string }) {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
-      <path d="M3 9l1.5-5h15L21 9" />
-      <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
-      <path d="M5 11.5V20h14v-8.5" />
-      <path d="M10 20v-5h4v5" />
-    </svg>
-  );
-}
 
 /** Get started for guests (opens Google sign-up), or their profile circle once signed in. */
 function Account() {
@@ -76,9 +65,6 @@ export function TopBar({ tabs }: { tabs: ReactNode }) {
         {tabs}
       </nav>
       <div className="flex items-center justify-end gap-2">
-        <a href={`${SITE}store.html`} aria-label="Store" className={cn(LOGO, "grid size-12 shrink-0 place-items-center rounded-full text-black/80 hover:text-black md:size-[60px]")}>
-          <StoreIcon className="size-[22px] md:size-[26px]" />
-        </a>
         <Account />
       </div>
     </header>
