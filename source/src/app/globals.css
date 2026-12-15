@@ -14,10 +14,10 @@
   --color-ink: #2b2b2b;
   --color-muted: #666666;
   --color-body: #333333;
-  --color-accent: #5b4ba6;
-  --color-accent-soft: #e4e0f4;
-  --color-accent-tint: #f1eefa;
-  --color-heart: #6a4be0;
+  --color-accent: #1a1a1a;
+  --color-accent-soft: #e4e4e6;
+  --color-accent-tint: #f7f7f7;
+  --color-heart: #1a1a1a;
   --color-line: #e2e2e2;
   --color-line-soft: #e6e6e6;
   --color-chip: #e4e4e6;
@@ -37,7 +37,7 @@
   --color-map-ground: #ededf0;
   --color-map-water: #cfe0f2;
   --color-map-park: #dcebdd;
-  --color-pin-selected: #4a2fb0;
+  --color-pin-selected: #000000;
 
   /* iOS system colours used by the button styles. */
   --color-ios-fill: rgb(118 118 128 / 0.12);
@@ -60,8 +60,8 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 14px rgb(0 0 0 / 0.05);
-  --shadow-card-hover: 0 6px 18px rgb(0 0 0 / 0.1);
+  --shadow-card: none;
+  --shadow-card-hover: none;
 
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 

@@ -48,7 +48,7 @@ export function PrioritySheetContent({
         <Image src="/music/preview/kinspeople-k.png" alt="" width={720} height={680} sizes="160px" className="h-auto w-[44%]" />
         <span className="text-center text-[max(24px,9cqw)] leading-[1.1] font-semibold tracking-[-0.02em]">Become a Kinsperson</span>
       </a>
-      <button ref={ctaButton} type="button" onClick={move} className="ios-btn ios-filled h-14 w-full cursor-pointer gap-2 px-6 text-[17px] leading-[22px] font-medium">
+      <button ref={ctaButton} type="button" onClick={move} className="b primary big w-full">
         <ArrowUpFilled className="size-5" />
         {cta}
       </button>

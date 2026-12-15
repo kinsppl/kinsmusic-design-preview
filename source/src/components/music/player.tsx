@@ -1,7 +1,11 @@
 "use client";
 
+import { Check, Clock } from "lucide-react"; // no design-system icons for these yet
+import { MoveUpSheet } from "@/components/music/move-up-sheet";
+import { noticeMoney, noticeText, useNotices } from "@/components/music/extras-notices";
+
 import Image from "next/image";
-import {liveConfigured,useLiveQueue} from "./live-api";
+import {liveConfigured,useLiveQueue,useMyRequests} from "./live-api";
 import { History } from "lucide-react"; // no design-system icon for a clock with an arrow yet
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpFilled, PauseFilled, PlayFilled } from "@/components/icons";
@@ -25,6 +29,14 @@ type Song = {
   uid?: string;
   /** For your requests: 1 for the first, 2 for the second, and so on. */
   reqNumber?: number;
+  /** Live mode: moves this request up through the music service (set only on the guest's own songs). */
+  onMoveUp?: () => Promise<void>;
+  /** Live mode: the extras for moving the guest's own song up. */
+  moveUp?: { signedIn: boolean; freeLeft: number | null; moved: boolean; onPay: () => Promise<void>; onSignUp: () => void };
+  /** Live mode, the guest's own voice message: being checked, approved (it will play) or not approved. */
+  voiceStatus?: "review" | "approved";
+  /** The guest's own message text, shown while it is checked (others only ever see approved messages). */
+  voiceText?: string;
 };
 
 /** A song you asked for: the song and the note you wrote. */
@@ -331,7 +343,7 @@ function CommentPlayer({ note }: { note: string }) {
         type="button"
         onClick={toggle}
         aria-label={playing ? "Stop the comment" : "Play the comment"}
-        className="lit-pill grid size-8 shrink-0 cursor-pointer place-items-center rounded-full active:scale-95"
+        className="lit-pill grid size-8 shrink-0 cursor-pointer place-items-center rounded-full p-0! active:scale-95"
       >
         {playing ? <PauseFilled className="size-3.5" /> : <PlayFilled className="size-3.5" />}
       </button>
@@ -465,9 +477,29 @@ function SongTile({ song, order, current = false, playsAt = null, history = fals
           {time === null && !played && !yours && <span className="text-[14px] leading-5">&nbsp;</span>}
         </span>
       </div>
-      {song.note && (
-        // The comment: a play button that reads it aloud, the words, and a small sound wave.
-        <CommentPlayer note={song.note} />
+      {song.voiceStatus === "review" ? (
+        // The guest's own message while it is checked: only they see it, and it plays once approved.
+        <div className="ml-[68px] flex flex-col gap-1.5 rounded-xl bg-accent-tint px-3 py-2.5">
+          <span className="kp-tag wait self-start">
+            <Clock className="size-3.5" aria-hidden />
+            Message in review
+          </span>
+          <p className="text-[14px] leading-5 text-body italic">&ldquo;{song.voiceText}&rdquo;</p>
+          <p className="text-[12px] leading-4 text-muted">It plays before your song once it&rsquo;s approved.</p>
+        </div>
+      ) : (
+        song.note && (
+          // The comment: a play button that reads it aloud, the words, and a small sound wave.
+          <div className="flex flex-col gap-1.5">
+            <CommentPlayer note={song.note} />
+            {song.voiceStatus === "approved" && (
+              <span className="kp-tag ok ml-[68px] self-start">
+                <Check className="size-3.5" aria-hidden />
+                Message approved
+              </span>
+            )}
+          </div>
+        )
       )}
       {showExtras && (
         <div className="ml-[68px] flex items-center justify-between gap-3 rounded-xl bg-accent-tint px-3 py-2">
@@ -493,12 +525,25 @@ function SongTile({ song, order, current = false, playsAt = null, history = fals
             <ArrowUpFilled className="size-4 shrink-0 rotate-180" />
             Move song down
           </button>
+        ) : song.moveUp && song.onMoveUp ? (
+          song.moveUp.moved ? (
+            <span className="kp-tag ok ml-[68px] self-start">
+              <ArrowUpFilled className="size-3.5" />
+              Moved up
+            </span>
+          ) : (
+            // Live: one bottom sheet step, free once a day when signed in, otherwise $1.
+            <BottomSheetTile label="Move your song further up" className="b secondary compact ml-[68px] cursor-pointer gap-1.5 self-start" sheet={<MoveUpSheet title={song.title} signedIn={song.moveUp.signedIn} freeLeft={song.moveUp.freeLeft} onMove={song.onMoveUp} onPay={song.moveUp.onPay} onSignUp={song.moveUp.onSignUp} />}>
+              <ArrowUpFilled className="size-4 shrink-0" />
+              Move your song further up
+            </BottomSheetTile>
+          )
         ) : (
           // Opens a bottom sheet: watch the partner banners to unlock moving your song up.
           <BottomSheetTile
             label="Move your song further up. Opens a list of partner banners to unlock priority"
-            className="filter-pill lit-pill ml-[68px] h-9 cursor-pointer gap-1.5 self-start pr-4 pl-3 text-[14px] leading-5"
-            sheet={<PrioritySheetContent onUnlock={() => setPriority(true)} />}
+            className="b secondary compact ml-[68px] cursor-pointer gap-1.5 self-start"
+            sheet={<PrioritySheetContent onUnlock={() => (song.onMoveUp ? void song.onMoveUp() : setPriority(true))} />}
           >
             <ArrowUpFilled className="size-4 shrink-0" />
             Move your song further up
@@ -561,8 +606,8 @@ export function UpNext() {
  if(liveConfigured)return <LiveUpNext/>;
  return <PreviewUpNext/>;
 }
-function LiveHistory(){const {queue}=useLiveQueue();return <div className="flex flex-col gap-3"><h2 className="text-xl font-semibold">Played songs</h2>{!queue?.history?.length?<p>No songs played yet.</p>:<StepperList solid>{queue.history.map((s,i)=><SongTile key={s.id} song={{title:s.title,artist:s.channel_title,cover:"/music/preview/kinspeople-k.png",seconds:s.duration_seconds||0,tag:"Played",playedAt:s.finished_at?clock(Date.parse(s.finished_at)):undefined,note:s.public_note||undefined}} order={i} history/>)}</StepperList>}</div>}
-function LiveUpNext(){const {queue,error}=useLiveQueue();const songs=queue?.songs||[];const ordered=[...songs].sort((a,b)=>Number(b.status==="playing")-Number(a.status==="playing"));return <section className="flex flex-col gap-3.5" aria-label="Song queue"><div className="flex items-center justify-between"><h3 className="text-[15px] font-semibold text-muted">Song Queue</h3><BottomSheetTile label="History" className="filter-pill lit-pill h-8 gap-1.5 px-3 text-[13px]" sheet={<LiveHistory/>}><History className="size-4"/>History</BottomSheetTile></div>{error?<p role="status">{error}</p>:!queue?<p>Loading queue…</p>:!ordered.length?<p>No requests yet.</p>:<StepperList>{ordered.map((s,i)=><SongTile key={s.id} song={{uid:s.id,title:s.title,artist:s.channel_title,cover:"/music/preview/kinspeople-k.png",seconds:s.duration_seconds||0,tag:s.status==="playing"?"Playing":"Requested",note:s.public_note||undefined}} order={i} current={s.status==="playing"}/>)}</StepperList>}</section>}
+function LiveHistory(){const {queue}=useLiveQueue();const {notices}=useNotices();return <div className="flex flex-col gap-3">{notices.length>0&&<section className="flex flex-col gap-2" aria-label="Your extras that didn't go ahead"><h2 className="text-xl font-semibold">Didn&rsquo;t go ahead</h2>{notices.map(n=>{const t=noticeText(n);return <div key={n.id} className="kp-card flex flex-col gap-1.5"><div className="flex items-center justify-between gap-2"><span className="min-w-0 truncate text-[15px] leading-5 font-semibold text-ink">{n.title||"Your song"}</span><span className="kp-tag ok shrink-0">Not charged</span></div><p className="text-[13px] leading-[18px] text-muted">{t.title}. {noticeMoney(n)}</p></div>;})}</section>}<h2 className="text-xl font-semibold">Played songs</h2>{!queue?.history?.length?<p>No songs played yet.</p>:<StepperList solid>{queue.history.map((s,i)=><SongTile key={s.id} song={{title:s.title,artist:s.channel_title,cover:"/music/preview/kinspeople-k.png",seconds:s.duration_seconds||0,tag:"Played",playedAt:s.finished_at?clock(Date.parse(s.finished_at)):undefined,note:s.public_note||undefined}} order={i} history/>)}</StepperList>}</div>}
+function LiveUpNext(){const {queue,error}=useLiveQueue();const {now}=usePlayer();const {mine,voices,moved,moveUp,payMoveUp,moveUpLeft,signedIn,signIn,verification}=useMyRequests();const songs=queue?.songs||[];const ordered=[...songs].sort((a,b)=>Number(b.status==="playing")-Number(a.status==="playing"));const starts:Record<string,number>={};{let t:number|null=null;for(const x of ordered){if(x.status==="playing"){t=(x.started_at?Date.parse(x.started_at):(now??0))+(x.duration_seconds||0)*1000;continue;}if(t!==null){starts[x.id]=t;t+=(x.duration_seconds||0)*1000;}}}return <section className="flex flex-col gap-3.5" aria-label="Song queue">{verification}<div className="flex items-center justify-between"><h3 className="text-[15px] font-semibold text-muted">Song Queue</h3><BottomSheetTile label="History" className="b secondary compact gap-1.5" sheet={<LiveHistory/>}><History className="size-4"/>History</BottomSheetTile></div>{error?<p role="status">{error}</p>:!queue?<p>Loading queue…</p>:!ordered.length?<p>No requests yet.</p>:<StepperList>{ordered.map((s,i)=><SongTile key={s.id} song={{uid:s.id,title:s.title,artist:s.channel_title,cover:s.thumbnail_url||"/music/preview/kinspeople-k.png",seconds:s.duration_seconds||0,tag:s.status==="playing"?"Playing":mine.includes(s.id)?"Your Request":"Requested",reqNumber:mine.includes(s.id)?mine.indexOf(s.id)+1:undefined,onMoveUp:mine.includes(s.id)&&s.status!=="playing"?()=>moveUp(s.id):undefined,moveUp:mine.includes(s.id)&&s.status!=="playing"?{signedIn,freeLeft:moveUpLeft,moved:moved.includes(s.id),onPay:()=>payMoveUp(s.id),onSignUp:signIn}:undefined,voiceStatus:mine.includes(s.id)&&voices[s.id]?(s.public_note?"approved":"review"):undefined,voiceText:voices[s.id],note:s.public_note||undefined}} order={i} current={s.status==="playing"} playsAt={starts[s.id]??null}/>)}</StepperList>}</section>}
 function PreviewUpNext() {
   const { index, elapsed, now, requests, priority, requestEvent } = usePlayer();
   // When a request is sent: the new tile waits a moment (the snackbar shows first), then the page scrolls to it and it slides in.
@@ -616,7 +661,7 @@ function PreviewUpNext() {
               // A pill with a clock and arrow icon: opens the history of songs requested.
               <BottomSheetTile
                 label="History. Opens the songs requested"
-                className="filter-pill lit-pill h-8 cursor-pointer gap-1.5 pr-3.5 pl-3 text-[13px] leading-4"
+                className="b secondary compact cursor-pointer gap-1.5"
                 sheet={<RequestHistory />}
               >
                 <History className="size-4" aria-hidden />

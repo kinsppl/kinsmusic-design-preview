@@ -12,15 +12,23 @@ import { cn } from "@/lib/format";
  */
 const DONATE_URL = "";
 
-const AMOUNTS = [5, 10, 25, 50] as const;
+/** Quick amounts, smallest first. "Other" lets the guest type their own amount; the server accepts $1 to $1,000. */
+const AMOUNTS = [1, 5, 10] as const;
+const MIN = 1;
+const MAX = 1000;
 
 /** The inside of the donation bottom sheet: a short thank you, amounts to pick, and the Donate button. */
 export function DonateSheetContent() {
-  const [amount, setAmount] = useState<number>(10);
-  const [token,setToken]=useState(""),[round,setRound]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  async function donate(){setBusy(true);setError("");try{const d=await musicApi("/api/donations/checkout",{amount_cents:amount*100,token});location.assign(d.url);}catch(e){setError(e instanceof Error?e.message:"Checkout unavailable");setToken("");setRound(v=>v+1);}finally{setBusy(false);}}
+  const [choice, setChoice] = useState<number | "custom">(5);
+  const [custom, setCustom] = useState("");
+  const typed = Math.round(Number(custom.replace(/[^0-9.]/g, "")) * 100) / 100;
+  const amount = choice === "custom" ? typed : choice;
+  const valid = Number.isFinite(amount) && amount >= MIN && amount <= MAX;
+  const label = valid ? `Donate $${Number.isInteger(amount) ? amount : amount.toFixed(2)}` : "Donate";
+  const [token,setToken]=useState(""),[round,setRound]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(""),[amountError,setAmountError]=useState("");
+  async function donate(){setBusy(true);setError("");setAmountError("");try{if(!valid){setAmountError(amount > MAX ? `That’s more than we can take at once. Try $${MAX.toLocaleString()} or less.` : `The smallest gift is $${MIN}.`);setBusy(false);return;}const d=await musicApi("/api/donations/checkout",{amount_cents:Math.round(amount*100),token});location.assign(d.url);}catch(e){setError(e instanceof Error?e.message:"Checkout unavailable");setToken("");setRound(v=>v+1);}finally{setBusy(false);}}
   const button =
-    "ios-btn ios-filled h-14 w-full cursor-pointer gap-3 px-6 text-[17px] leading-[22px] font-medium shadow-[0_6px_18px_-6px_rgb(46_75_145/0.55)]";
+    "b primary big w-full";
   return (
     <div className="flex flex-col items-center gap-5 pt-2 text-center">
       <span className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
@@ -31,29 +39,64 @@ export function DonateSheetContent() {
         <p className="mt-1.5 text-[16px] leading-[22px] text-body">Every gift helps us keep the music playing for our neighbours. Thank you.</p>
       </div>
       <div className="grid w-full grid-cols-4 gap-2" role="radiogroup" aria-label="Donation amount">
-        {AMOUNTS.map((value) => (
+        {[...AMOUNTS, "custom" as const].map((value) => (
           <button
             key={value}
             type="button"
             role="radio"
-            aria-checked={amount === value}
-            onClick={() => setAmount(value)}
+            aria-checked={choice === value}
+            onClick={() => {
+              setChoice(value);
+              setError("");
+              setAmountError("");
+            }}
             className={cn(
-              "h-12 cursor-pointer rounded-full text-[17px] leading-6 font-semibold tabular-nums transition-colors active:scale-95",
-              amount === value ? "bg-accent text-white" : "bg-accent-tint text-accent",
+              "h-12 cursor-pointer rounded-full font-semibold tabular-nums transition-colors active:scale-95",
+              value === "custom" ? "text-[15px] leading-5" : "text-[17px] leading-6",
+              choice === value ? "bg-accent text-white" : "bg-accent-tint text-accent",
             )}
           >
-            ${value}
+            {value === "custom" ? "Other" : `$${value}`}
           </button>
         ))}
       </div>
-      {liveConfigured ? (<><Verification key={round} onToken={setToken}/><p role="status">{error}</p><button type="button" disabled={!token||busy} onClick={()=>void donate()} className={button}>Donate ${amount}</button></>) : DONATE_URL ? (
+      {choice === "custom" && (
+        <div className="flex w-full flex-col gap-1.5 text-left">
+          <label className="kp-label" htmlFor="donate-custom">
+            Your amount
+          </label>
+          <div className="relative">
+            <span aria-hidden className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[16px] text-muted">
+              $
+            </span>
+            <input
+              id="donate-custom"
+              autoFocus
+              inputMode="decimal"
+              value={custom}
+              onChange={(e) => {
+                setCustom(e.target.value.replace(/[^0-9.]/g, "").slice(0, 7));
+                setError("");
+                setAmountError("");
+              }}
+              placeholder="15"
+              aria-invalid={amountError ? true : undefined}
+              aria-describedby="donate-custom-error"
+              className={cn("kp-input pl-8! text-[16px]!", amountError && "border-bad!")}
+            />
+          </div>
+          <p id="donate-custom-error" role="alert" className="m-0 text-[13px] leading-[18px] text-bad empty:hidden">
+            {amountError}
+          </p>
+        </div>
+      )}
+      {liveConfigured ? (<><Verification key={round} quiet onToken={setToken}/><p role="status" className="text-[13px] text-bad empty:hidden">{error}</p><button type="button" disabled={!token||busy} onClick={()=>void donate()} className={button}>{label}</button></>) : DONATE_URL ? (
         <a href={DONATE_URL} target="_blank" rel="noopener noreferrer" className={button}>
-          Donate ${amount}
+          {label}
         </a>
       ) : (
         <button type="button" title="Link coming soon" className={button}>
-          Donate ${amount}
+          {label}
         </button>
       )}
     </div>

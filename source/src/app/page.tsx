@@ -77,9 +77,9 @@ const H2 = "text-[22px] leading-7 font-semibold tracking-[-0.02em] md:text-[26px
 /** The white-bordered photo card shell every card on Home uses. */
 const PHOTO_CARD = "@container relative overflow-hidden rounded-[26px] border-[3px] border-white bg-portrait shadow-[0_2px_12px_rgb(0_0_0/0.1)]";
 /** Pill buttons: the lit white pill used for the filters and arrows on Home. */
-const PILL = "filter-pill lit-pill h-14 w-full cursor-pointer gap-3 px-6 text-[17px] leading-[22px]";
+const PILL = "b secondary big w-full cursor-pointer gap-3";
 /** The main action: the app's solid filled purple button (ios-filled), white label. */
-const PILL_FILLED = "ios-btn ios-filled h-14 w-full cursor-pointer gap-3 px-6 text-[17px] leading-[22px] font-medium shadow-[0_6px_18px_-6px_rgb(46_75_145/0.55)]";
+const PILL_FILLED = "b primary big w-full cursor-pointer gap-3";
 
 const TILES: { heading: string; body?: string }[] = [
   { heading: "Examples of what I can give you" },
@@ -137,7 +137,7 @@ export default function MusicPage() {
                 {/* Opens the booking calendar (Koalendar) in a bottom sheet. It is loaded as a page inside a frame, the same address as the embed code, so no outside script runs on this site. */}
                 <BottomSheetTile
                   label="Chat with Jaywhy. Opens the booking calendar"
-                  className="filter-pill lit-pill h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5"
+                  className="b secondary w-full cursor-pointer gap-2"
                   sheet={
                     <div className="flex flex-col gap-3.5">
                       <div className="overflow-hidden rounded-[26px] border-[3px] border-white bg-white shadow-[0_2px_12px_rgb(0_0_0/0.1)]">
@@ -154,14 +154,14 @@ export default function MusicPage() {
                   <a
                     key={label}
                     href={href}
-                    className="filter-pill lit-pill h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5"
+                    className="b secondary w-full cursor-pointer gap-2"
                     {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   >
                     <Icon className="size-5" aria-hidden />
                     <span>{label}</span>
                   </a>
                 ))}
-              <ShareButton title="Kinsmusic" url={SHARE_URL} className="filter-pill lit-pill h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5" />
+              <ShareButton title="Kinsmusic" url={SHARE_URL} className="b secondary w-full cursor-pointer gap-2" />
                 <p className="text-[13px] leading-[18px] text-muted">&copy; 2026 Kinspeople</p>
               </footer>
             }
@@ -331,7 +331,7 @@ export default function MusicPage() {
                   {/* Opens the donation bottom sheet (the same one as the heart button in the bottom bar). */}
                   <BottomSheetTile
                     label="Support us. Opens the donation sheet"
-                    className="filter-pill lit-pill mt-4 h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5"
+                    className="b secondary mt-4 w-full cursor-pointer gap-2"
                     sheet={<DonateSheetContent />}
                   >
                     <HeartOutline className="size-5" aria-hidden />
@@ -354,7 +354,7 @@ export default function MusicPage() {
                   <div className="relative mt-4 overflow-hidden rounded-[14px] border border-line bg-white">
                     <Image src="/music/music/busker-permit-preview.webp" alt="Preview of the City of Toronto busker permit. It says Busker, with a permit number and the conditions: performance, musician, non-amplified" width={1000} height={691} sizes="(max-width: 430px) 100vw, 520px" className="h-auto w-full" />
                   </div>
-                  <a href="/music/music/busker-permit.pdf" download="busker-permit.pdf" className="filter-pill lit-pill mt-4 h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5">
+                  <a href="/music/music/busker-permit.pdf" download="busker-permit.pdf" className="b secondary mt-4 w-full cursor-pointer gap-2">
                     <Download className="size-5" aria-hidden />
                     Download (PDF)
                   </a>

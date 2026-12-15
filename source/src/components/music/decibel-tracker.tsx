@@ -99,7 +99,7 @@ export function DecibelTracker({ className }: { className?: string }) {
       <button
         type="button"
         onClick={state === "listening" ? halt : start}
-        className="filter-pill lit-pill mt-3 h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5"
+        className="b secondary mt-3 w-full cursor-pointer gap-2"
       >
         {state === "listening" ? "Stop" : "Enable microphone"}
       </button>

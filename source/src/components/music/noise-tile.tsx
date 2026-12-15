@@ -34,7 +34,7 @@ export function NoiseTile() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="sound-tracker"
-        className="filter-pill lit-pill mt-4 h-11 w-full cursor-pointer gap-2 px-5 text-[15px] leading-5"
+        className="b secondary mt-4 w-full cursor-pointer gap-2"
       >
         {open ? "Hide the sound tracker" : "Check our sound level"}
       </button>

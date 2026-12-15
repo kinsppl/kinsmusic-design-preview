@@ -1,0 +1,625 @@
+"use client";
+
+import Image from "next/image";
+
+import { ClipboardPaste, Copy, Link2, Mic, Music, Pencil, Play, Share, Square, Undo2 } from "lucide-react"; // no design-system icons for these yet
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
+import { HeartOutline, Search } from "@/components/icons";
+import { BottomSheetTile, useSheetBack } from "@/components/music/bottom-sheet";
+import { DonateSheetContent } from "@/components/music/donate-sheet";
+import { speakAnnouncement } from "@/components/music/announcement-speech";
+import { ExtrasNoticeSheet } from "@/components/music/extras-notices";
+import { useTabs } from "@/components/music/tabs-context";
+import { guestId, musicApi, rememberRequest, rememberVoice, sessionSlug, useGuestAccount, useLiveQueue, Verification } from "./live-api";
+
+type Found = { video_id: string; title: string; channel_title: string };
+type Pick = { title: string; artist: string };
+
+/** Recommended worship songs shown first. Sample list: a real catalogue with saved YouTube links replaces it later. */
+const SONGS: Pick[] = [
+  { title: "Way Maker", artist: "Sinach" },
+  { title: "Oceans (Where Feet May Fail)", artist: "Hillsong UNITED" },
+  { title: "Good Good Father", artist: "Chris Tomlin" },
+  { title: "Goodness of God", artist: "Bethel Music" },
+  { title: "Graves Into Gardens", artist: "Elevation Worship" },
+  { title: "Reckless Love", artist: "Cory Asbury" },
+];
+
+const EXAMPLE_NOTES = ["For my mom, she loves this one", "Happy birthday to my brother!", "For everyone here tonight"];
+const NOTE_LIMIT = 100;
+/** Remembers the search-full state, so the sheet reopens when a guest comes back from YouTube. */
+const MEMORY = "kinsmusic_link_backup";
+/** A song picked just before the guest left to sign up, so it is still ready when they come back. */
+const PENDING = "kinsmusic_pending_request";
+/** How long the partner ad shows before the song can be added. */
+const AD_SECONDS = 5;
+/** Price of one voice message, in dollars (CAD). */
+const VOICE_PRICE = 1;
+
+type Step = "song" | "voice" | "pay" | "ad";
+/** A voice message added to the request: free (signed-in daily one) or paid (a Stripe hold of $1). */
+type Voice = { text: string; paid: "free" | "paid"; session?: string };
+
+
+function isLink(text: string) {
+  return /(youtube\.com|youtu\.be)\//i.test(text);
+}
+
+function isQuota(message: string) {
+  return /quota|daily limit/i.test(message);
+}
+
+/**
+ * The live search bar. Tapping it opens one bottom sheet that holds the whole request:
+ * recommended songs, YouTube results, the optional voice message and the request button.
+ * When the daily YouTube search is used up, the same sheet shows how to paste a link instead.
+ */
+export function LiveSearchSheet() {
+  const opener = useRef<HTMLButtonElement>(null);
+  const [round, setRound] = useState(0);
+  // Coming back from YouTube with the search-full state saved: open the sheet again.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(MEMORY) || sessionStorage.getItem(PENDING)) opener.current?.click();
+    } catch {}
+  }, []);
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/70 bg-app/55 pt-2.5 pb-[max(16px,env(safe-area-inset-bottom))] backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex w-full max-w-[430px] items-center gap-2.5 px-4">
+        <BottomSheetTile
+          triggerRef={opener}
+          label="Search and request a song"
+          className="glass-pill search w-auto min-w-0 flex-1 cursor-pointer justify-start! gap-3 pl-2.5! text-left"
+          sheet={<SheetBody key={round} onDone={() => setRound((v) => v + 1)} />}
+        >
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-red-500 text-white">
+            <Search className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-white/80">Search and request a song</span>
+        </BottomSheetTile>
+        <ExtrasNoticeSheet />
+        <div className="shrink-0">
+          <BottomSheetTile label="Donate. Opens the donation sheet" className="glass-pill circle size-[53px]! cursor-pointer" sheet={<DonateSheetContent />}>
+            <HeartOutline className="size-7" />
+          </BottomSheetTile>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SheetBody({ onDone }: { onDone: () => void }) {
+  const account = useGuestAccount();
+  const { setActive } = useTabs();
+  const saved = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(MEMORY) || "null") as { query: string } | null;
+    } catch {
+      return null;
+    }
+  })();
+  const pending = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(PENDING) || "null") as { picked: Found; note: string; voice?: Voice | null } | null;
+    } catch {
+      return null;
+    }
+  })();
+  const [query, setQuery] = useState(saved?.query ?? "");
+  // Back from Stripe: the $1 hold is in place, so the message is attached.
+  useEffect(() => {
+    try {
+      const url = new URL(location.href);
+      const paid = url.searchParams.get("voice_session");
+      if (!paid) return;
+      const saved = JSON.parse(sessionStorage.getItem(PENDING) || "null") as { picked: Found; note: string } | null;
+      if (saved?.note) setVoice({ text: saved.note, paid: "paid", session: paid });
+      url.searchParams.delete("voice_session");
+      history.replaceState(null, "", url.pathname + url.search);
+    } catch {}
+  }, []);
+  // Signed-in guests: how many free voice messages are left today (kept on the server).
+  useEffect(() => {
+    if (!account.token) return;
+    musicApi("/api/extras/allowance", { guest_id: guestId() }, account.token)
+      .then((d) => setFreeLeft(typeof d.voice_left === "number" ? d.voice_left : 0))
+      .catch(() => setFreeLeft(0));
+  }, [account.token]);
+  const [full, setFull] = useState(Boolean(saved));
+  const [link, setLink] = useState("");
+  const [results, setResults] = useState<Found[]>([]);
+  const [picked, setPicked] = useState<Found | null>(pending?.picked ?? null);
+  const [step, setStep] = useState<Step>("song");
+  const [voice, setVoice] = useState<Voice | null>(pending?.voice ?? null);
+  const [freeLeft, setFreeLeft] = useState<number | null>(null);
+  const [note, setNote] = useState(pending?.note ?? "");
+  const [token, setToken] = useState("");
+  const [round, setRound] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+
+  function remember(on: boolean, q = query) {
+    try {
+      if (on) sessionStorage.setItem(MEMORY, JSON.stringify({ query: q }));
+      else sessionStorage.removeItem(MEMORY);
+    } catch {}
+  }
+
+  async function search(text: string, autoPick = false) {
+    const q = text.trim();
+    if (!q || busy) return;
+    if (!token) {
+      setStatus("One moment, checking your connection…");
+      return;
+    }
+    setBusy(true);
+    setStatus("");
+    try {
+      const d = await musicApi("/api/music/search", { query: q, token });
+      setResults(d.songs);
+      // A pasted link or a recommended song: go straight to the request step.
+      if (d.songs.length && (autoPick || isLink(q))) setPicked(d.songs[0]);
+      if (!d.songs.length) setStatus(full ? "That link didn't work. Copy the link again from YouTube." : "No playable songs found. Try other words.");
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Search unavailable";
+      if (isQuota(message)) {
+        setResults([]);
+        setFull(true);
+        remember(true, q);
+      } else setStatus(message);
+    } finally {
+      setBusy(false);
+      setToken("");
+      setRound((v) => v + 1);
+    }
+  }
+
+  // Signed-in guests skip the ad. Everyone else sees one partner ad first.
+  function requestTapped(event: MouseEvent<HTMLButtonElement>) {
+    if (account.token) void request(event);
+    else setStep("ad");
+  }
+
+  function signUpToSkip() {
+    try {
+      sessionStorage.setItem(PENDING, JSON.stringify({ picked, note, voice }));
+    } catch {}
+    account.signIn();
+  }
+
+  // "Add message": free if a signed-in guest still has today's free one, otherwise the $1 step.
+  function addMessage() {
+    if (!note.trim()) return;
+    if (account.token && (freeLeft ?? 0) > 0) {
+      setVoice({ text: note.trim(), paid: "free" });
+      setStep("song");
+    } else setStep("pay");
+  }
+
+  async function payForMessage() {
+    if (!picked || busy) return;
+    setBusy(true);
+    setStatus("");
+    try {
+      sessionStorage.setItem(PENDING, JSON.stringify({ picked, note: note.trim(), voice: null }));
+      const d = await musicApi("/api/voice/checkout", { guest_id: guestId(), note: note.trim(), return_url: location.href.split("#")[0] }, account.token || undefined);
+      location.assign(d.url);
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Payment unavailable. Try again.");
+      setBusy(false);
+    }
+  }
+
+  async function request(event: MouseEvent<HTMLButtonElement>, adTicket = "") {
+    if (!picked || busy) return;
+    if (!token) {
+      setStatus("One moment, checking your connection…");
+      return;
+    }
+    const dialog = event.currentTarget.closest("dialog");
+    setBusy(true);
+    try {
+      const result = await musicApi("/api/sessions/" + encodeURIComponent(sessionSlug()) + "/requests", { video_id: picked.video_id, token, guest_id: guestId(), note: voice?.text ?? "", voice_paid: voice?.paid ?? null, voice_session: voice?.session ?? null, ad_ticket: adTicket || undefined }, account.token);
+      if (result?.id) rememberRequest(result.id);
+      if (result?.id && voice?.text) rememberVoice(result.id, voice.text);
+      try {
+        sessionStorage.removeItem(PENDING);
+      } catch {}
+      remember(false);
+      dialog?.close();
+      // Show the Live Playlist tab, where the new song now sits.
+      flushSync(() => setActive("request"));
+      onDone();
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Request failed");
+    } finally {
+      setBusy(false);
+      setToken("");
+      setRound((v) => v + 1);
+    }
+  }
+
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      setLink(text);
+      void search(text);
+    } catch {
+      setStatus("Press and hold the box, then tap Paste.");
+    }
+  }
+
+  const unpick = useCallback(() => setPicked(null), []);
+  const toSong = useCallback(() => setStep("song"), []);
+  const toVoice = useCallback(() => setStep("voice"), []);
+  // Closing the sheet starts it fresh next time (unless the guest is away getting a link from YouTube).
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dialog = root.current?.closest("dialog");
+    if (!dialog) return;
+    const reset = () => {
+      let away = false;
+      try {
+        away = Boolean(sessionStorage.getItem(MEMORY));
+      } catch {}
+      if (away) return;
+      setPicked(null);
+      setStep("song");
+      setVoice(null);
+      setResults([]);
+      setQuery("");
+      setLink("");
+      setNote("");
+      setStatus("");
+    };
+    dialog.addEventListener("close", reset);
+    return () => dialog.removeEventListener("close", reset);
+  }, []);
+  useSheetBack(step === "pay" ? toVoice : step !== "song" ? toSong : picked ? unpick : null);
+
+  const youtube = "https://www.youtube.com/results?search_query=" + encodeURIComponent(query.trim() || "worship songs");
+
+  return (
+    <div ref={root} className="flex flex-col gap-4">
+      <Verification key={round} quiet onToken={setToken} />
+
+      {picked && step === "ad" ? (
+        <AdStep song={picked} busy={busy} status={status} onAdd={(e, ticket) => void request(e, ticket)} onSignUp={signUpToSkip} />
+      ) : picked && step === "voice" ? (
+        <VoiceStep song={picked} note={note} setNote={setNote} signedIn={Boolean(account.token)} freeLeft={freeLeft} onAdd={addMessage} />
+      ) : picked && step === "pay" ? (
+        <PayStep song={picked} note={note} busy={busy} status={status} onPay={() => void payForMessage()} />
+      ) : picked ? (
+        <div className="flex flex-col gap-4">
+          <SongHeader song={picked} />
+          {voice ? (
+            <div className="kp-card flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] leading-5 font-semibold text-ink">Your voice message</span>
+                <span className="kp-tag ok">{voice.paid === "free" ? "Free today" : `Paid $${VOICE_PRICE}`}</span>
+              </div>
+              <p className="text-[14px] leading-5 text-body italic">&ldquo;{voice.text}&rdquo;</p>
+              {voice.paid === "free" && (
+                <button type="button" onClick={() => setStep("voice")} className="b text compact self-start">
+                  <Pencil className="size-4" aria-hidden />
+                  Change message
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <button type="button" onClick={() => setStep("voice")} className="b secondary w-full cursor-pointer gap-2">
+                <Mic className="size-4" aria-hidden />
+                Add a voice message
+              </button>
+              <p className="kp-help m-0! text-center">Optional. It plays out loud before your song.</p>
+            </div>
+          )}
+          <button type="button" disabled={busy} onClick={requestTapped} className="b primary big w-full">
+            Request song
+          </button>
+          {account.token && pending && <p className="kp-help m-0! text-center">You&rsquo;re signed in: no ads, plus 1 free move up and 1 free voice message a day.</p>}
+          <p role="status" className="text-[13px] text-muted empty:hidden">{status}</p>
+        </div>
+      ) : full ? (
+        <div className="flex flex-col gap-3">
+          <div className="kp-card">
+            <span className="kp-tag wait">Search is full for today</span>
+            <p className="mt-2 text-[14px] leading-5 text-muted">You can still request any song. Get its link from YouTube and paste it here.</p>
+          </div>
+          <ol className="grid grid-cols-3 gap-2">
+            {[
+              { icon: Share, text: "Tap Share" },
+              { icon: Copy, text: "Tap Copy link" },
+              { icon: Undo2, text: "Come back here" },
+            ].map(({ icon: Icon, text }, i) => (
+              <li key={text} className="kp-card flex flex-col items-center gap-1.5 px-2! py-3! text-center">
+                <span className="grid size-9 place-items-center rounded-full bg-accent-tint text-accent">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="text-[13px] leading-[18px]">
+                  {i + 1}. {text}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <a href={youtube} target="_blank" rel="noopener noreferrer" onClick={() => remember(true)} className="b secondary w-full cursor-pointer gap-2">
+            <Search className="size-5" aria-hidden />
+            Open YouTube{query.trim() ? `: “${query.trim()}”` : ""}
+          </a>
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              void search(link);
+            }}
+          >
+            <label className="kp-label" htmlFor="song-link">
+              Paste the link
+            </label>
+            <div className="relative">
+              <Link2 className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden />
+              <input id="song-link" value={link} onChange={(e) => {
+                  setLink(e.target.value);
+                  if (isLink(e.target.value)) void search(e.target.value);
+                }} inputMode="url" enterKeyHint="go" placeholder="youtu.be/…" className="kp-input pl-12! text-[16px]!" />
+            </div>
+            <button type="button" onClick={() => void pasteFromClipboard()} className="b secondary w-full cursor-pointer gap-2">
+              <ClipboardPaste className="size-5" aria-hidden />
+              Paste link
+            </button>
+            <p className="kp-help m-0!">The song opens as soon as the link is in.</p>
+          </form>
+          <p role="status" className="text-[13px] text-muted">{status}</p>
+          <SongList songs={results} onPick={setPicked} />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <form
+            role="search"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              void search(query);
+            }}
+            className="relative"
+          >
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
+            <input
+              autoFocus
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setResults([]);
+              }}
+              enterKeyHint="search"
+              placeholder="Search a song or paste a link"
+              aria-label="Search a song or paste a YouTube link"
+              className="kp-input pl-12! text-[16px]!"
+            />
+          </form>
+          <p role="status" className="text-[13px] text-muted empty:hidden">{status}</p>
+          {results.length ? (
+            <>
+              <p className="px-2 text-[13px] leading-[18px] font-semibold text-muted">From YouTube</p>
+              <SongList songs={results} onPick={setPicked} />
+            </>
+          ) : (
+            <>
+              <p className="px-2 text-[13px] leading-[18px] font-semibold text-muted">Recommended worship songs</p>
+              <div className="flex flex-col gap-1">
+                {SONGS.map((song) => (
+                  <button
+                    key={song.title}
+                    type="button"
+                    onClick={() => {
+                      setQuery(`${song.title} ${song.artist}`);
+                      void search(`${song.title} ${song.artist}`, true);
+                    }}
+                    className="flex cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-left active:bg-accent-tint"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-tint text-accent">
+                      <Music className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[16px] leading-6 font-semibold">{song.title}</span>
+                      <span className="block truncate text-[14px] leading-5 text-muted">{song.artist}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SongList({ songs, onPick }: { songs: Found[]; onPick: (song: Found) => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {songs.map((s) => (
+        <button key={s.video_id} type="button" onClick={() => onPick(s)} className="flex w-full cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-left active:bg-accent-tint">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-tint text-accent">
+            <Music className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <strong className="block truncate text-[16px] leading-6">{s.title}</strong>
+            <span className="block truncate text-[14px] leading-5 text-muted">{s.channel_title}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The step before a song is queued: one partner ad, shown for a few seconds, then the button that adds the song.
+ * Under it, a free account skips ads for good.
+ */
+function AdStep({ song, busy, status, onAdd, onSignUp }: { song: Found; busy: boolean; status: string; onAdd: (event: MouseEvent<HTMLButtonElement>, adTicket: string) => void; onSignUp: () => void }) {
+  const [left, setLeft] = useState(AD_SECONDS);
+  // The server gives a ticket when the ad starts, and only accepts it 5 seconds later.
+  const [ticket, setTicket] = useState("");
+  useEffect(() => {
+    musicApi("/api/ads/ticket", { guest_id: guestId() })
+      .then((d) => setTicket(typeof d.ticket === "string" ? d.ticket : ""))
+      .catch(() => setTicket(""));
+  }, []);
+  useEffect(() => {
+    const timer = setInterval(() => setLeft((v) => (v > 0 ? v - 1 : 0)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const { queue } = useLiveQueue();
+  const ad = (queue?.ads || []).find((a) => /^https:\/\//.test(a.banner_url) && /^https:\/\//.test(a.destination_url));
+  const ready = left === 0;
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="text-[20px] leading-[26px] font-semibold text-ink">One quick ad, then your song is in</p>
+        <p className="mt-1 truncate text-[14px] leading-5 text-muted">
+          {song.title} · {song.channel_title}
+        </p>
+      </div>
+      {ad ? (
+        <a href={ad.destination_url} target="_blank" rel="noopener noreferrer sponsored" className="kp-card block overflow-hidden p-0!">
+          <span className="block px-4 pt-3 pb-2 text-[12px] leading-4 text-muted">Sponsored · {ad.business_name}</span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- reviewed partner banners come from storage */}
+          <img src={ad.banner_url} alt={ad.business_name} className="block aspect-square w-full object-cover" />
+        </a>
+      ) : (
+        <a href="https://www.kinsppl.ca" target="_blank" rel="noopener noreferrer" aria-label="Become a Kinsperson. Opens kinsppl.ca" className="@container relative mx-auto flex aspect-square w-full max-w-[320px] flex-col items-center justify-between overflow-hidden rounded-[20px] bg-gradient-to-b from-[#0c0c0c] via-[#222] to-[#111] p-5 text-white">
+          <span className="self-start rounded-full bg-white px-2.5 py-1 text-[12px] leading-4 font-semibold tracking-[0.04em] text-[#1c1c1c] uppercase">Kinspeople</span>
+          <Image src="/music/preview/kinspeople-k.png" alt="" width={720} height={680} sizes="140px" className="h-auto w-[40%]" />
+          <span className="text-center text-[max(22px,8cqw)] leading-[1.1] font-semibold tracking-[-0.02em]">Become a Kinsperson</span>
+        </a>
+      )}
+      <button type="button" disabled={!ready || busy} onClick={(e) => onAdd(e, ticket)} className="b primary big relative w-full overflow-hidden tabular-nums">
+        {!ready && <span aria-hidden className="absolute inset-y-0 left-0 bg-white/15 transition-[width] duration-1000 ease-linear" style={{ width: `${((AD_SECONDS - left) / AD_SECONDS) * 100}%` }} />}
+        {ready ? "Add my song" : `Add my song in ${left}`}
+      </button>
+      <p role="status" className="text-[13px] text-muted empty:hidden">{status}</p>
+      <div className="kp-card flex flex-col gap-3">
+        <div>
+          <p className="text-[15px] leading-5 font-semibold text-ink">Skip ads for free</p>
+          <p className="mt-0.5 text-[14px] leading-5 text-muted">Sign up free: no ads, plus 1 free move up and 1 free voice message every day.</p>
+        </div>
+        <button type="button" onClick={onSignUp} className="b secondary w-full cursor-pointer">
+          Sign up with Google
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SongHeader({ song }: { song: Found }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-tint text-accent">
+        <Music className="size-6" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[17px] leading-6 font-semibold">{song.title}</p>
+        <p className="truncate text-[14px] leading-5 text-muted">{song.channel_title}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Writing the voice message: suggestions, a free preview of how it sounds, and the order it plays in. */
+function VoiceStep({ song, note, setNote, signedIn, freeLeft, onAdd }: { song: Found; note: string; setNote: (v: string) => void; signedIn: boolean; freeLeft: number | null; onAdd: () => void }) {
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState("");
+  const free = signedIn && (freeLeft ?? 0) > 0;
+  const text = note.trim();
+  async function preview() {
+    if (playing) {
+      window.speechSynthesis?.cancel();
+      setPlaying(false);
+      return;
+    }
+    setError("");
+    setPlaying(true);
+    try {
+      await speakAnnouncement(text);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Preview unavailable");
+    } finally {
+      setPlaying(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="text-[20px] leading-[26px] font-semibold text-ink">Add a voice message</p>
+        <p className="mt-1 text-[14px] leading-5 text-muted">
+          {signedIn ? (free ? "1 free message left today." : `Today's free message is used. This one is $${VOICE_PRICE}.`) : `$${VOICE_PRICE} per message. Sign up for 1 free message a day.`}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <label className="kp-label" htmlFor="voice-note">
+          Your message
+        </label>
+        <textarea id="voice-note" autoFocus value={note} onChange={(e) => setNote(e.target.value.slice(0, NOTE_LIMIT))} rows={3} placeholder="For my mom, she loves this one" className="kp-input h-auto! resize-none py-2.5! text-[16px]!" />
+        <span className="self-end text-[12px] leading-4 text-muted tabular-nums">
+          {note.length}/{NOTE_LIMIT}
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {EXAMPLE_NOTES.map((example) => (
+            <button key={example} type="button" aria-pressed={note === example} onClick={() => setNote(example)} className={note === example ? "kp-chip on" : "kp-chip"}>
+              {example}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="kp-card flex flex-col gap-3">
+        <p className="text-[14px] leading-5 font-semibold text-ink">What people will hear</p>
+        <ol className="flex flex-col gap-2">
+          <li className="flex items-center gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-tint text-[13px] font-semibold text-accent">1</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] leading-5">{text ? <>&ldquo;{text}&rdquo;</> : <span className="text-muted">Your message, read out loud</span>}</span>
+          </li>
+          <li className="flex items-center gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-tint text-[13px] font-semibold text-accent">2</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] leading-5">{song.title}</span>
+          </li>
+        </ol>
+        <button type="button" disabled={!text} onClick={() => void preview()} className="b secondary w-full cursor-pointer gap-2">
+          {playing ? <Square className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+          {playing ? "Stop" : "Play my message (free)"}
+        </button>
+        {error && <p className="kp-help m-0!">{error}</p>}
+      </div>
+      <button type="button" disabled={!text} onClick={onAdd} className="b primary big w-full">
+        {free ? "Add message (free)" : `Add message · $${VOICE_PRICE}`}
+      </button>
+    </div>
+  );
+}
+
+/** Paying for the voice message: a $1 hold through Stripe, only taken once the message is approved. */
+function PayStep({ song, note, busy, status, onPay }: { song: Found; note: string; busy: boolean; status: string; onPay: () => void }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="text-[20px] leading-[26px] font-semibold text-ink">Pay ${VOICE_PRICE} for your voice message</p>
+        <p className="mt-1 text-[14px] leading-5 text-muted">It plays out loud right before your song.</p>
+      </div>
+      <div className="kp-card flex flex-col gap-2">
+        <p className="text-[14px] leading-5 text-body italic">&ldquo;{note.trim()}&rdquo;</p>
+        <p className="truncate text-[13px] leading-[18px] text-muted">Then: {song.title}</p>
+        <div className="mt-1 flex items-center justify-between border-t border-line pt-3">
+          <span className="text-[14px] leading-5 font-semibold text-ink">Total</span>
+          <span className="text-[17px] leading-6 font-semibold text-ink tabular-nums">${VOICE_PRICE}.00 CAD</span>
+        </div>
+      </div>
+      <p className="kp-help m-0!">Every message is checked before it plays. You&rsquo;re only charged once it&rsquo;s approved. If it isn&rsquo;t, the $1 hold is dropped.</p>
+      <button type="button" disabled={busy} onClick={onPay} className="b primary big w-full">
+        Pay ${VOICE_PRICE} with Stripe
+      </button>
+      <p role="status" className="text-[13px] text-muted empty:hidden">{status}</p>
+    </div>
+  );
+}

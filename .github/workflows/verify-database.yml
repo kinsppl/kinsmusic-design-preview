@@ -44,6 +44,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/shared-bootstrap.sql
       - name: Apply announcement migrations
         run: psql -v ON_ERROR_STOP=1 -f supabase/shared-announcements.sql
+      - name: Apply paid extras migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/shared-paid-extras.sql
       - name: Verify access and playback
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
@@ -93,3 +95,19 @@ jobs:
             if kinsmusic.approved_announcement_audio(q) is distinct from a::text||'.mp3' then raise exception 'Audio lookup failed'; end if;
           end $$;
           SQL
+      - name: Verify paid extras (holds, free daily limit, notices)
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create database extras_test"
+          psql -v ON_ERROR_STOP=1 -d extras_test <<'SQL'
+          create schema storage;
+          create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+          create schema auth;
+          create table auth.users(id uuid primary key);
+          create publication supabase_realtime;
+          create table public.profiles(id uuid primary key);
+          SQL
+          psql -v ON_ERROR_STOP=1 -d extras_test -f supabase/shared-bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -d extras_test -f supabase/shared-announcements.sql
+          psql -v ON_ERROR_STOP=1 -d extras_test -f supabase/shared-paid-extras.sql
+          psql -v ON_ERROR_STOP=1 -d extras_test -f supabase/test-paid-extras.sql | tee /tmp/extras.txt
+          grep -q "ALL TESTS RAN" /tmp/extras.txt
