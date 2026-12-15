@@ -4,18 +4,20 @@ import { UserRound } from "lucide-react"; // no design-system icon for a person 
 import { BottomSheetTile } from "@/components/music/bottom-sheet";
 import { liveConfigured, useGuestAccount } from "@/components/music/live-api";
 import { RingButton } from "@/components/music/ring-button";
+import { ChevronLeft } from "@/components/icons";
 import { cn } from "@/lib/format";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /*
- * The top bar from kinsppl.com, copied as it is: the round K button (the wordmark pill on
- * phones), the section tabs in the middle, and Get started on the right (Kinsmusic has no
- * Store button). Kinsmusic is a Kinsppl product, so it wears the same bar.
+ * The top bar from kinsppl.com: a round glass back button to kinsppl.com with the Kinsmusic
+ * logo beside it, the section tabs in the middle, and Get started on the right (Kinsmusic has
+ * no Store button). Kinsmusic is a Kinsppl product, so it wears the same bar.
  */
 
 const SITE = "https://kinsppl.com/";
 
-/** The raised round button in the page colour (the K and Store buttons on kinsppl.com). */
+/** The raised round button in the page colour (the K and Store buttons on kinsppl.com); used for the profile circle. */
 const LOGO = "bg-[var(--color-app)] border border-black/[0.04] shadow-[4px_4px_8px_rgb(0_0_0/0.10),-4px_-4px_8px_rgb(255_255_255/0.90)]";
 const GLASS =
   "liquid-glass shadow-[0_4px_14px_-4px_rgb(0_0_0/0.2),0_1px_4px_rgb(0_0_0/0.06),inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.45),inset_0_0_0_0.5px_rgb(0_0_0/0.05)]";
@@ -52,14 +54,16 @@ function Account() {
 export function TopBar({ tabs }: { tabs: ReactNode }) {
   return (
     <header className="sticky top-0 z-30 mx-auto flex w-full max-w-[1080px] items-center gap-2 pt-4 pb-1 max-sm:flex-wrap max-sm:justify-between max-sm:pb-0 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3 md:pt-7 md:pb-0.5">
-      <a href={SITE} aria-label="Kinsppl home" className={cn(LOGO, "grid size-12 shrink-0 place-items-center rounded-full text-black/80 hover:text-black max-sm:hidden sm:justify-self-start md:size-[60px]")}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static logo */}
-        <img src="/music/preview/brand/kinsppl-k-navy.png" alt="" aria-hidden className="size-[22px] translate-x-px object-contain md:size-[26px]" />
-      </a>
-      <a href={SITE} aria-label="Kinsppl home" className={cn(GLASS, "flex h-12 shrink-0 items-center rounded-full px-5 sm:hidden")}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static logo */}
-        <img src="/music/preview/brand/kinsppl-wordmark-navy.png" alt="Kinsppl" width={77} height={24} className="h-6 w-auto" />
-      </a>
+      {/* Left: a round glass back button to kinsppl.com, then the Kinsmusic logo, which goes to the top of this page. */}
+      <div className="flex shrink-0 items-center gap-3 sm:justify-self-start">
+        <a href={SITE} aria-label="Back to Kinsppl" className={cn(GLASS, "grid size-12 shrink-0 place-items-center rounded-full text-black/80 hover:text-black md:size-[60px]")}>
+          <ChevronLeft className="size-7 md:size-8" />
+        </a>
+        <Link href="/" aria-label="Kinsmusic home" className="shrink-0 rounded-md">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static logo */}
+          <img src="/music/preview/brand/kinsmusic-wordmark.png" alt="Kinsmusic" width={140} height={28} className="h-6 w-auto md:h-7" />
+        </Link>
+      </div>
       {/* Padding gives the tab bar's shadow room inside the scrolling row; the negative margins keep the layout in place. */}
       <nav aria-label="Sections" className="no-scrollbar pointer-events-none -mx-3 -my-4 flex min-w-0 flex-1 overflow-x-auto px-3 py-4 max-sm:order-1 max-sm:flex-none max-sm:basis-[calc(100%+1.5rem)]">
         {tabs}
