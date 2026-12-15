@@ -13,8 +13,8 @@ import { cn } from "@/lib/format";
  * taps Play joins at that exact second, so every phone (the one on the speaker too) plays the
  * same thing. Voice messages are read out first, then the song plays.
  *
- * YouTube's rules say its video must be visible while it plays, so the video shows in the
- * banner, where the bunny is.
+ * YouTube's rules say its video must be visible while it plays (at least 200 x 200), so a small
+ * video square opens under the banner. The bunny always stays.
  */
 
 const API = process.env.NEXT_PUBLIC_MUSIC_API_URL || "";
@@ -252,19 +252,22 @@ export function RadioButton({ className }: { className?: string }) {
   );
 }
 
-/** The video area at the top of the banner. It stays in the page (hidden) so the player never reloads. */
+/** The video square under the banner. It stays in the page (hidden) so the player never reloads. */
 export function RadioScreen() {
   const { available, showVideo, hint, mount } = useRadio();
   if (!available) return null;
   return (
-    <div className={cn("relative w-full bg-black", showVideo ? "block" : "hidden")}>
-      {/* YouTube asks for at least 200px each way, so small phones keep a 200px tall frame. */}
-      <div ref={mount} className="aspect-video min-h-[200px] w-full [&>iframe]:h-full [&>iframe]:w-full" />
-      {hint && (
-        <p role="status" className="pointer-events-none absolute inset-x-3 bottom-3 rounded-full bg-black/70 px-3 py-1.5 text-center text-[13px] leading-[18px] font-semibold text-white">
-          {hint}
-        </p>
-      )}
+    <div className={cn("mt-3 flex-col items-center gap-2", showVideo ? "flex" : "hidden")}>
+      {/* YouTube's smallest allowed player: 200 x 200. */}
+      <div className="relative size-[200px] overflow-hidden rounded-[20px] bg-black shadow-[0_2px_12px_rgb(0_0_0/0.15)]">
+        <div ref={mount} className="size-full [&>iframe]:size-full" />
+        {hint && (
+          <p role="status" className="pointer-events-none absolute inset-x-2 bottom-2 rounded-[12px] bg-black/75 px-2.5 py-1.5 text-center text-[12px] leading-4 font-semibold text-white">
+            {hint}
+          </p>
+        )}
+      </div>
+      <p className="text-[13px] leading-[18px] text-muted">Playing on this phone. Keep this page open.</p>
     </div>
   );
 }
