@@ -268,9 +268,9 @@ function LiveLineView({ venue, address, live }: { venue: string; address: string
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${live ? "Live" : "Offline"} at ${venue}, ${address}. Opens in maps`}
-      className="flex items-start gap-2 text-left text-[13px] leading-[18px] font-semibold text-white/90 [overflow-wrap:anywhere]"
+      className="relative z-10 flex items-center gap-2 text-left text-[13px] leading-[18px] font-semibold whitespace-nowrap text-white/90"
     >
-      <span aria-hidden className={cn("mt-[5px] block size-2 shrink-0 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
+      <span aria-hidden className={cn("block size-2 shrink-0 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
       <span>
         {live ? "Live" : "Offline"} · <span className="underline decoration-white/30 underline-offset-2">{venue}</span>
       </span>
@@ -313,16 +313,19 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
     <div className="flex w-full flex-col gap-2 text-left">
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[11px] leading-4 font-semibold tracking-[0.08em] text-white/70 uppercase">
-            <PlayFilled className="size-3 shrink-0" />
-            {label ?? (almostUp ? "Next song almost up" : "Playing now")}
+          {/* A play icon says "playing now" without words; a pause icon shows when the music is stopped. */}
+          <p className="flex items-start gap-2 text-[18px] leading-6 font-semibold [overflow-wrap:anywhere]">
+            {dancing ? <PlayFilled aria-hidden className="mt-1 size-4 shrink-0" /> : <PauseFilled aria-hidden className="mt-1 size-4 shrink-0" />}
+            <span>
+              <span className="sr-only">{label ?? (almostUp ? "Next song almost up" : "Playing now")}: </span>
+              {song.title}
+            </span>
           </p>
-          <p className="text-[18px] leading-6 font-semibold [overflow-wrap:anywhere]">{song.title}</p>
-          <p className="text-[14px] leading-5 text-white/75 [overflow-wrap:anywhere]">{song.artist}</p>
+          <p className="pl-6 text-[14px] leading-5 text-white/75 [overflow-wrap:anywhere]">{song.artist}</p>
         </div>
       </div>
       <div className="flex items-center gap-2.5 text-[12px] leading-4 text-white/85 tabular-nums">
-        <span className="sr-only">{mmss(elapsed)} of {mmss(song.seconds)}</span>
+        <span className="shrink-0">{mmss(elapsed)}</span>
         <div
           ref={pauseOffscreen}
           className={cn("flex h-6 min-w-0 flex-1 items-center gap-px", almostUp && "animate-pulse")}
@@ -346,6 +349,7 @@ function ControlsView({song,elapsed,dancing=true,label}:{song:Song;elapsed:numbe
             );
           })}
         </div>
+        <span className="shrink-0">{mmss(song.seconds)}</span>
       </div>
     </div>
   );
