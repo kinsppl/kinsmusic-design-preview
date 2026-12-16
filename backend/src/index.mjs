@@ -10,7 +10,7 @@ export function createWorker(fetcher = fetch) {
   return {
   // Every 10 minutes: drop holds for songs that were removed, never played, or left too long.
   async scheduled(event, env, ctx) { ctx.waitUntil(settleExtras(env, fetcher).catch(() => 0)); },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get('origin');
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -58,6 +58,15 @@ export function createWorker(fetcher = fetch) {
       if (!Array.isArray(rows)) throw new Error('Unexpected database response');
       return rows;
     }
+    // Radio clock: before answering, end any song whose time is up and start the next one,
+    // so every phone sees the same song. Then take or drop the $1 holds that just became due.
+    if (env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const tick = await fetcher(new URL('/rest/v1/rpc/radio_tick',env.SUPABASE_URL),{method:'POST',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,authorization:`Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,'content-type':'application/json','Content-Profile':'kinsmusic'},body:JSON.stringify({p_slug:slug}),signal:AbortSignal.timeout(8000)});
+        const changes = tick.ok ? await tick.json() : 0;
+        if (changes > 0) { const settle = settleExtras(env, fetcher).catch(() => 0); if (ctx?.waitUntil) ctx.waitUntil(settle); else await settle; }
+      } catch { /* the queue still answers if the clock can't run */ }
+    }
     try {
       const sessions = await read('sessions',{select:'id,slug,venue,status,submissions_open',slug:`eq.${slug}`,status:'eq.open',limit:'1'});
       if (!sessions.length) return respond({error:'Session not found'},404);
@@ -70,7 +79,8 @@ export function createWorker(fetcher = fetch) {
         read('published_ads',{select:'id,business_name,banner_url,destination_url',or:`(session_id.is.null,session_id.eq.${session.id})`,limit:'20'}),
         read('song_requests',{...filter,select:'id,title,channel_title,duration_seconds,finished_at,public_note',status:'eq.played',order:'finished_at.desc',limit:'50'})
       ]);
-      return respond({session, songs, ads, history, playback:states[0] || null});
+      // `now` lets every phone line up its clock with the server's, so they all play the same second.
+      return respond({session, songs, ads, history, playback:states[0] || null, now:new Date().toISOString()});
     } catch { return respond({error:'Queue temporarily unavailable'},502); }
   }};
 }
