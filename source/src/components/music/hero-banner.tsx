@@ -12,8 +12,8 @@ import {
 import { cn } from "@/lib/format";
 
 /*
- * The navy hero banner, one tile: the Play button and live line along the top, the DJ bunny at full
- * size under them on the right, and the video player across the full width at the bottom. The
+ * The navy hero banner, one tile: the banner as it was (Play button and live line on the left, the DJ
+ * bunny at its original size on the right), and the video player across the full width below it. The
  * bunny and the video are always fully visible: nothing sits on top of either (YouTube's rule).
  */
 export function HeroBanner({
@@ -82,16 +82,19 @@ function Card({
     );
   return (
     <div className={cn(className, "flex flex-col", NAVY)}>
-      {/* Top: the Play button with the live line beside it, on one line. The bunny keeps its full size
-          and starts just below that line, so nothing ever touches it. */}
-      <div className="relative">
-        <div className="absolute inset-x-0 top-0 flex h-[60px] items-center gap-2.5 pl-4 text-white">
+      {/* Top: the banner as it was. The bunny at its original size on the right; the Play button with the
+          live line beside it on the left (the line wraps if it needs to). */}
+      <div className="flex items-stretch">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 py-4 pl-4 text-white">
           <RadioButton className="size-11" />
-          {live}
+          <div className="min-w-0">{live}</div>
         </div>
-        <div className="flex justify-end pt-[60px]">
-          <Bunny className={cn("w-[44%] max-w-[200px]", BUNNY_FADE)} />
-        </div>
+        <Bunny
+          className={cn(
+            "ml-2 w-[44%] max-w-[200px] shrink-0 self-end",
+            BUNNY_FADE,
+          )}
+        />
       </div>
       {/* Bottom: the player, full width. Before Play it shows the song's picture; then the video plays here. */}
       <RadioScreen
