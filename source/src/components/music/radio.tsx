@@ -13,8 +13,9 @@ import { cn } from "@/lib/format";
  * taps Play joins at that exact second, so every phone (the one on the speaker too) plays the
  * same thing. Voice messages are read out first, then the song plays.
  *
- * YouTube's rules say its video must be visible while it plays (at least 200 x 200), so a small
- * video square opens under the banner. The bunny always stays.
+ * YouTube's rules say its video must be visible while it plays (at least 200 x 200, nothing on
+ * top of it), so the video opens inside the banner tile, under the song, across its full width.
+ * The bunny always stays.
  */
 
 const API = process.env.NEXT_PUBLIC_MUSIC_API_URL || "";
@@ -252,22 +253,19 @@ export function RadioButton({ className }: { className?: string }) {
   );
 }
 
-/** The video square under the banner. It stays in the page (hidden) so the player never reloads. */
+/** The video, inside the banner tile, under the song. It stays in the page (hidden) so the player never reloads. */
 export function RadioScreen() {
   const { available, showVideo, hint, mount } = useRadio();
   if (!available) return null;
   return (
-    <div className={cn("mt-3 flex-col items-center gap-2", showVideo ? "flex" : "hidden")}>
-      {/* YouTube's smallest allowed player: 200 x 200. */}
-      <div className="relative size-[200px] overflow-hidden rounded-[20px] bg-black shadow-[0_2px_12px_rgb(0_0_0/0.15)]">
-        <div ref={mount} className="size-full [&>iframe]:size-full" />
-        {hint && (
-          <p role="status" className="pointer-events-none absolute inset-x-2 bottom-2 rounded-[12px] bg-black/75 px-2.5 py-1.5 text-center text-[12px] leading-4 font-semibold text-white">
-            {hint}
-          </p>
-        )}
-      </div>
-      <p className="text-[13px] leading-[18px] text-muted">Playing on this phone. Keep this page open.</p>
+    <div className={cn("flex-col gap-2 px-3 pb-3", showVideo ? "flex" : "hidden")}>
+      {/* Fills the tile's width. YouTube's smallest allowed player is 200 x 200, so it is never shorter than 200px. Nothing may sit on top of it, so tips go underneath. */}
+      <div ref={mount} className="aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] bg-black [&>iframe]:size-full" />
+      {hint && (
+        <p role="status" className="px-1 text-center text-[13px] leading-[18px] font-semibold text-white">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
