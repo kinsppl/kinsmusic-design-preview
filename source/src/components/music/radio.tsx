@@ -1,9 +1,23 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { PauseFilled, PlayFilled } from "@/components/icons";
 import { speakAnnouncement } from "@/components/music/announcement-speech";
-import { liveConfigured, refreshQueue, serverNow, useLiveQueue } from "@/components/music/live-api";
+import {
+  liveConfigured,
+  refreshQueue,
+  serverNow,
+  useLiveQueue,
+} from "@/components/music/live-api";
 import { cn } from "@/lib/format";
 
 /*
@@ -30,7 +44,9 @@ type YTPlayer = {
   getPlayerState: () => number;
   destroy: () => void;
 };
-type YTApi = { Player: new (el: HTMLElement, o: Record<string, unknown>) => YTPlayer };
+type YTApi = {
+  Player: new (el: HTMLElement, o: Record<string, unknown>) => YTPlayer;
+};
 declare global {
   interface Window {
     YT?: YTApi;
@@ -47,7 +63,11 @@ function loadYouTube(): Promise<YTApi> {
       before?.();
       if (window.YT) resolve(window.YT);
     };
-    if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+    if (
+      !document.querySelector(
+        'script[src="https://www.youtube.com/iframe_api"]',
+      )
+    ) {
       const s = document.createElement("script");
       s.src = "https://www.youtube.com/iframe_api";
       document.head.appendChild(s);
@@ -69,7 +89,14 @@ type Radio = {
   mount: React.RefObject<HTMLDivElement | null>;
 };
 
-const RadioContext = createContext<Radio>({ available: false, listening: false, toggle() {}, showVideo: false, hint: "", mount: { current: null } });
+const RadioContext = createContext<Radio>({
+  available: false,
+  listening: false,
+  toggle() {},
+  showVideo: false,
+  hint: "",
+  mount: { current: null },
+});
 export const useRadio = () => useContext(RadioContext);
 
 export function RadioProvider({ children }: { children: ReactNode }) {
@@ -86,7 +113,8 @@ function LiveRadio({ children }: { children: ReactNode }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const loaded = useRef<string | null>(null);
 
-  const current = queue?.songs.find((s) => s.status === "playing" && s.started_at) ?? null;
+  const current =
+    queue?.songs.find((s) => s.status === "playing" && s.started_at) ?? null;
   const showVideo = listening && Boolean(current?.video_id);
 
   const stop = useCallback(() => {
@@ -121,14 +149,20 @@ function LiveRadio({ children }: { children: ReactNode }) {
       player.current = new YT.Player(el, {
         width: "100%",
         height: "100%",
-        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: location.origin,
+        },
         events: {
           onReady: () => setReady(true),
           onStateChange: (e: { data: number }) => {
             if (e.data === 1) setHint("");
             if (e.data === 0) refreshQueue(); // the song ended here: ask for the next one now
           },
-          onAutoplayBlocked: () => setHint("Tap the video once to turn the sound on."),
+          onAutoplayBlocked: () =>
+            setHint("Tap the video once to turn the sound on."),
           onError: () => refreshQueue(),
         },
       });
@@ -167,7 +201,9 @@ function LiveRadio({ children }: { children: ReactNode }) {
         if (offset > 0 && offset < a.duration) a.currentTime = offset;
       };
       a.onended = () => refreshQueue();
-      void a.play().catch(() => setHint("Tap Play again to hear the announcement."));
+      void a
+        .play()
+        .catch(() => setHint("Tap Play again to hear the announcement."));
       return;
     }
 
@@ -181,17 +217,29 @@ function LiveRadio({ children }: { children: ReactNode }) {
         p.stopVideo();
       } catch {}
       void speakAnnouncement(note).catch(() => {});
-      timers.push(setTimeout(() => p.loadVideoById({ videoId: video }), Math.max(0, (pad - offset) * 1000)));
+      timers.push(
+        setTimeout(
+          () => p.loadVideoById({ videoId: video }),
+          Math.max(0, (pad - offset) * 1000),
+        ),
+      );
     } else {
-      p.loadVideoById({ videoId: video, startSeconds: Math.max(0, offset - pad) });
+      p.loadVideoById({
+        videoId: video,
+        startSeconds: Math.max(0, offset - pad),
+      });
     }
     // If the sound hasn't started a few seconds in, the phone is waiting for one tap on the video.
     timers.push(
-      setTimeout(() => {
-        try {
-          if (p.getPlayerState() !== 1) setHint("Tap the video once to turn the sound on.");
-        } catch {}
-      }, Math.max(0, (pad - offset) * 1000) + 3500),
+      setTimeout(
+        () => {
+          try {
+            if (p.getPlayerState() !== 1)
+              setHint("Tap the video once to turn the sound on.");
+          } catch {}
+        },
+        Math.max(0, (pad - offset) * 1000) + 3500,
+      ),
     );
     return () => timers.forEach(clearTimeout);
   }, [listening, ready, current]);
@@ -206,7 +254,12 @@ function LiveRadio({ children }: { children: ReactNode }) {
       if (!p) return;
       try {
         const expected = (serverNow() - startedAt) / 1000 - pad;
-        if (expected > 0 && p.getPlayerState() === 1 && Math.abs(p.getCurrentTime() - expected) > 4) p.seekTo(expected, true);
+        if (
+          expected > 0 &&
+          p.getPlayerState() === 1 &&
+          Math.abs(p.getCurrentTime() - expected) > 4
+        )
+          p.seekTo(expected, true);
       } catch {}
     }, 10000);
     return () => clearInterval(t);
@@ -215,8 +268,11 @@ function LiveRadio({ children }: { children: ReactNode }) {
   // When the song's time is up, ask for the next one right away (the page also checks every 5 seconds).
   useEffect(() => {
     if (!listening || !current?.started_at) return;
-    const pad = current.video_id && current.public_note?.trim() ? NOTE_SECONDS : 0;
-    const ends = Date.parse(current.started_at) + ((current.duration_seconds || 240) + pad) * 1000;
+    const pad =
+      current.video_id && current.public_note?.trim() ? NOTE_SECONDS : 0;
+    const ends =
+      Date.parse(current.started_at) +
+      ((current.duration_seconds || 240) + pad) * 1000;
     const t = setTimeout(refreshQueue, Math.max(0, ends - serverNow()) + 1000);
     return () => clearTimeout(t);
   }, [listening, current]);
@@ -231,9 +287,17 @@ function LiveRadio({ children }: { children: ReactNode }) {
     [],
   );
 
-  const toggle = useCallback(() => (listening ? stop() : start()), [listening, start, stop]);
-  const value = useMemo<Radio>(() => ({ available: true, listening, toggle, showVideo, hint, mount }), [listening, toggle, showVideo, hint]);
-  return <RadioContext.Provider value={value}>{children}</RadioContext.Provider>;
+  const toggle = useCallback(
+    () => (listening ? stop() : start()),
+    [listening, start, stop],
+  );
+  const value = useMemo<Radio>(
+    () => ({ available: true, listening, toggle, showVideo, hint, mount }),
+    [listening, toggle, showVideo, hint],
+  );
+  return (
+    <RadioContext.Provider value={value}>{children}</RadioContext.Provider>
+  );
 }
 
 /** The round Play button in front of the song name. Pause when this phone is playing. */
@@ -244,25 +308,56 @@ export function RadioButton({ className }: { className?: string }) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={listening ? "Stop playing on this phone" : "Play the music on this phone"}
+      aria-label={
+        listening
+          ? "Stop playing on this phone"
+          : "Play the music on this phone"
+      }
       aria-pressed={listening}
-      className={cn("grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-[#000d33] shadow-[0_2px_8px_rgb(0_0_0/0.35)] active:scale-95", className)}
+      className={cn(
+        "grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-[#000d33] shadow-[0_2px_8px_rgb(0_0_0/0.35)] active:scale-95",
+        className,
+      )}
     >
-      {listening ? <PauseFilled aria-hidden className="size-4" /> : <PlayFilled aria-hidden className="size-4 translate-x-px" />}
+      {listening ? (
+        <PauseFilled aria-hidden className="size-[45%]" />
+      ) : (
+        <PlayFilled aria-hidden className="size-[45%] translate-x-[6%]" />
+      )}
     </button>
   );
 }
 
-/** The video, inside the banner tile, under the song. It stays in the page (hidden) so the player never reloads. */
-export function RadioScreen() {
+/**
+ * The player space inside the banner tile, always the size of the video (full width, at least 200px tall).
+ * Before Play, the bunny stands at the bottom of it. While this phone plays, the video fills it.
+ * Nothing ever sits on top of the video (YouTube's rule), so the bunny and the video take turns.
+ */
+export function RadioScreen({ placeholder }: { placeholder: ReactNode }) {
   const { available, showVideo, hint, mount } = useRadio();
   if (!available) return null;
   return (
-    <div className={cn("flex-col gap-2 px-3 pb-3", showVideo ? "flex" : "hidden")}>
-      {/* Fills the tile's width. YouTube's smallest allowed player is 200 x 200, so it is never shorter than 200px. Nothing may sit on top of it, so tips go underneath. */}
-      <div ref={mount} className="aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] bg-black [&>iframe]:size-full" />
+    <div className="flex flex-col gap-2 px-3 pb-3">
+      <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] bg-[#000a29]">
+        <div
+          className={cn(
+            "absolute inset-0",
+            showVideo ? "flex items-end justify-center" : "hidden",
+          )}
+        >
+          <div ref={mount} className="size-full [&>iframe]:size-full" />
+        </div>
+        {!showVideo && (
+          <div className="absolute inset-0 flex items-end justify-center">
+            {placeholder}
+          </div>
+        )}
+      </div>
       {hint && (
-        <p role="status" className="px-1 text-center text-[13px] leading-[18px] font-semibold text-white">
+        <p
+          role="status"
+          className="px-1 text-center text-[13px] leading-[18px] font-semibold text-white"
+        >
           {hint}
         </p>
       )}
