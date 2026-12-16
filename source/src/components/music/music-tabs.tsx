@@ -24,14 +24,23 @@ export function MusicTabs({
 }) {
   const { active } = useTabs();
   return (
-    <>
+    <div className="relative min-h-0 flex-1">
       {tabs.map((tab) => (
-        <div key={tab.key} role="region" aria-label={tab.label} hidden={tab.key !== active} className={cn("flex min-w-0 flex-col gap-8", tab.key !== tabs[0].key && "pt-4")}>
+        <div
+          key={tab.key}
+          role="region"
+          aria-label={tab.label}
+          hidden={tab.key !== active}
+          className={cn(
+            "absolute inset-0 flex min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain pb-24",
+            tab.key !== tabs[0].key && "pt-1",
+          )}
+        >
           {panels[tab.key]}
+          {active === tab.key && active !== hideFooterOn ? footer : null}
         </div>
       ))}
-      {active !== hideFooterOn && footer}
-    </>
+    </div>
   );
 }
 

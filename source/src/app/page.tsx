@@ -20,16 +20,14 @@ import { SongSearchBar } from "@/components/music/song-search-bar";
 import { ShareButton } from "@/components/preview/share-button";
 
 /*
- * kinsppl.ca/music: Jaywhy's profile as one tall page. It is built from the
- * same pieces as the app: the Card panel, the white-bordered photo cards and
- * lit pill buttons from Home, the design-system icons and the accent colors.
- * Phone first (one column); from tablets up the photo card stays fixed on the
- * left while the rest scrolls in one stacked column on the right.
+ * Kinsmusic's public live-listening page. Keep the first screen focused on the
+ * live player and song queue; scroll the active section inside its own panel.
+ * Phone-first, with the player beside the section panel on larger screens.
  */
 
 export const metadata: Metadata = {
-  title: "Jaywhy Kim, Angel Designer",
-  description: "Jaywhy Kim is an Angel Designer. Instead of lending money, he lends you design.",
+  title: "Kinsmusic | Live Playlist",
+  description: "Listen to the live Kinsmusic playlist at Mel Lastman Square in Toronto and request a song.",
   // A private preview: never listed in search, whatever the launch switch says.
   robots: { index: false, follow: false },
 };
@@ -98,18 +96,18 @@ const TABS = [
 
 export default function MusicPage() {
   return (
-    <main className="min-h-dvh bg-app px-4 pb-28 md:px-6 md:pb-32" style={BLUE}>
+    <main className="flex h-dvh flex-col overflow-hidden bg-app px-4 md:px-6" style={BLUE}>
       <PlayerProvider>
       <TabsProvider initial="request">
       {/* The same top bar as kinsppl.com. The music tabs sit under the bunny card. */}
       <TopBar />
       {/* The noise banner: thin, edge to edge, square corners, right under the top bar. */}
-      <div className="-mx-4 mt-3 mb-4 md:-mx-6 md:mt-5 md:mb-6">
+      <div className="-mx-4 mt-2 mb-2 shrink-0 md:-mx-6 md:mt-3 md:mb-3">
         <NoiseBanner text="Help us reduce noise harm" button="Learn more" opens="more" scrollTo="noise-limit" />
       </div>
-      <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
-        {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
-        <header className="md:sticky md:top-[112px]">
+      <div className="mx-auto grid min-h-0 w-full max-w-[430px] flex-1 grid-rows-[auto_minmax(0,1fr)] items-stretch gap-2 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:grid-rows-1 md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
+        {/* Compact live player; the YouTube frame expands only while this phone listens. */}
+        <header className="min-w-0 md:self-start">
           {/* The hero: a short navy banner with the DJ bunny, and the Play button that plays the music on this phone. */}
           <h1 className="sr-only">Music player</h1>
           <HeroBanner className={PHOTO_CARD} venue={VENUE} address={VENUE_ADDRESS}>
@@ -118,9 +116,9 @@ export default function MusicPage() {
           </HeroBanner>
         </header>
 
-        <div className="flex min-w-0 flex-col gap-3">
-          {/* The 3 tabs, under the bunny card. Padding gives the tab bar's shadow room. */}
-          <nav aria-label="Sections" className="no-scrollbar -mx-3 -my-3 flex overflow-x-auto px-3 py-3">
+        <div className="flex min-h-0 min-w-0 flex-col gap-2">
+          {/* The tab bar stays fixed while the active panel scrolls independently. */}
+          <nav aria-label="Sections" className="no-scrollbar -mx-3 -my-2 flex shrink-0 overflow-x-auto px-3 py-2">
             <MusicTabBar tabs={TABS} />
           </nav>
           <MusicTabs
@@ -231,7 +229,7 @@ export default function MusicPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2">
-                  <ShareButton title="Jaywhy Kim, Angel Designer" url={SHARE_URL} className={PILL} />
+                  <ShareButton title="Kinsmusic | Live Playlist" url={SHARE_URL} className={PILL} />
                   {CONTACT_LINKS.map(({ label, href, Icon, filled }) =>
                     href ? (
                       <a key={label} href={href} className={filled ? PILL_FILLED : PILL} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
@@ -276,7 +274,7 @@ export default function MusicPage() {
                 href="https://www.kinsppl.ca"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Kinspeople, Arranged Friendship Platform. Opens kinsppl.ca"
+                aria-label="Kinspeople, experience-share platform. Opens kinsppl.ca"
                 className="relative flex cursor-pointer items-center gap-5 overflow-hidden rounded-[26px] bg-[#262626] px-6 py-6 shadow-[0_2px_12px_rgb(0_0_0/0.1)] transition-transform active:scale-[0.99] sm:gap-8 sm:px-10 sm:py-8"
               >
                 <Image
@@ -291,7 +289,7 @@ export default function MusicPage() {
                   <h3>
                     <KinspeopleWordmark className="h-7 w-auto brightness-0 invert sm:h-10" />
                   </h3>
-                  <p className="mt-2 text-[14px] leading-5 text-white/90 sm:text-[17px] sm:leading-6">Arranged Friendship Platform</p>
+                  <p className="mt-2 text-[14px] leading-5 text-white/90 sm:text-[17px] sm:leading-6">Experience-share platform</p>
                 </div>
               </a>
 

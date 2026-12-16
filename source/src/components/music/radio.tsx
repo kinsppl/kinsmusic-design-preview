@@ -382,11 +382,22 @@ export function RadioButton({ className }: { className?: string }) {
  * Nothing ever sits on top of the video (YouTube's rule), so the bunny and the video take turns.
  */
 export function RadioScreen({ placeholder, className, frameClassName, hintClassName }: { placeholder: ReactNode; className?: string; frameClassName?: string; hintClassName?: string }) {
-  const { available, showVideo, hint, mount } = useRadio();
+  const { available, listening, showVideo, hint, mount } = useRadio();
   if (!available) return null;
   return (
-    <div className={cn("flex flex-col gap-2 px-3 pb-3", className)}>
-      <div className={cn("relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] ring-1 ring-white/10", frameClassName)}>
+    <div className={cn("relative flex flex-col gap-2 px-3", listening ? "pb-3" : "pb-2", className)}>
+      {!listening && (
+        <p className={cn("px-1 text-center text-[13px] leading-[18px] font-medium text-white/65", hintClassName)}>
+          Tap play to listen on this phone
+        </p>
+      )}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-[18px] bg-[#050b18] ring-1 ring-white/10",
+          listening ? "aspect-video min-h-[200px]" : "pointer-events-none absolute left-0 top-0 h-px min-h-0 opacity-0",
+          frameClassName,
+        )}
+      >
         <div
           className={cn(
             "absolute inset-0",
@@ -395,8 +406,8 @@ export function RadioScreen({ placeholder, className, frameClassName, hintClassN
         >
           <div ref={mount} className="size-full [&>iframe]:size-full" />
         </div>
-        {!showVideo && (
-          <div className="absolute inset-0 flex items-end justify-center">
+        {listening && !showVideo && (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#050b18] px-6 text-center text-[14px] leading-5 font-semibold text-white/70">
             {placeholder}
           </div>
         )}
