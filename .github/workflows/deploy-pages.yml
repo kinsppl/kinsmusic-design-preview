@@ -33,6 +33,8 @@ jobs:
         with:
           node-version: '22'
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Ensure preview has no live service configuration
         run: test -z "$NEXT_PUBLIC_MUSIC_API_URL" && test -z "$NEXT_PUBLIC_SUPABASE_URL" && test -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" && test -z "$NEXT_PUBLIC_TURNSTILE_SITE_KEY"
       - run: npm ci
