@@ -300,6 +300,16 @@ function LiveRadio({ children }: { children: ReactNode }) {
   );
 }
 
+/** The Live pill: status only, the same glass pill as before. */
+export function LiveStatus({ live = true }: { live?: boolean }) {
+  return (
+    <span className="liquid-glass-clear flex w-fit items-center gap-1.5 rounded-full border-white/40! bg-[rgb(0_0_0/0.3)]! [background-image:linear-gradient(180deg,rgb(255_255_255/0.16),rgb(255_255_255/0.02)_50%,rgb(255_255_255/0.08))]! px-3 py-1 text-[13px] leading-[18px] font-semibold text-white shadow-[inset_0_0.5px_0.5px_rgb(255_255_255/0.55),0_2px_8px_rgb(0_0_0/0.18)]!">
+      <span aria-hidden className={cn("block size-2 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
+      {live ? "Live" : "Offline"}
+    </span>
+  );
+}
+
 /** The Live pill, as a button: tap it to listen on this phone, tap again to stop. Same glass pill as before. */
 export function LiveButton({ live = true }: { live?: boolean }) {
   const { available, listening, toggle } = useRadio();
@@ -371,12 +381,12 @@ export function RadioButton({ className }: { className?: string }) {
  * Before Play, the bunny stands at the bottom of it. While this phone plays, the video fills it.
  * Nothing ever sits on top of the video (YouTube's rule), so the bunny and the video take turns.
  */
-export function RadioScreen({ placeholder }: { placeholder: ReactNode }) {
+export function RadioScreen({ placeholder, className, frameClassName, hintClassName }: { placeholder: ReactNode; className?: string; frameClassName?: string; hintClassName?: string }) {
   const { available, showVideo, hint, mount } = useRadio();
   if (!available) return null;
   return (
-    <div className="flex flex-col gap-2 px-3 pb-3">
-      <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] ring-1 ring-white/10">
+    <div className={cn("flex flex-col gap-2 px-3 pb-3", className)}>
+      <div className={cn("relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] ring-1 ring-white/10", frameClassName)}>
         <div
           className={cn(
             "absolute inset-0",
