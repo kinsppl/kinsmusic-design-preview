@@ -10,8 +10,9 @@ import { useTabs } from "@/components/music/tabs-context";
 export function NoiseBanner({ text, button, opens, scrollTo }: { text: string; button: string; opens: string; scrollTo?: string }) {
   const { setActive } = useTabs();
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[16px] bg-accent-soft py-2 pr-2 pl-3.5">
-      <p className="min-w-0 text-[15px] leading-5 font-semibold text-ink">{text}</p>
+    <div className="bg-accent-soft px-4 py-1.5 md:px-6">
+    <div className="mx-auto flex w-full max-w-[430px] items-center justify-between gap-3 md:max-w-[1080px]">
+      <p className="min-w-0 text-[14px] leading-5 font-semibold text-ink">{text}</p>
       <button
         type="button"
         onClick={() => {
@@ -21,10 +22,11 @@ export function NoiseBanner({ text, button, opens, scrollTo }: { text: string; b
           const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           document.getElementById(scrollTo)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
         }}
-        className="b secondary compact shrink-0 cursor-pointer whitespace-nowrap"
+        className="b secondary compact shrink-0 cursor-pointer whitespace-nowrap h-8! min-h-8! px-3! text-[13px]!"
       >
         {button}
       </button>
+    </div>
     </div>
   );
 }

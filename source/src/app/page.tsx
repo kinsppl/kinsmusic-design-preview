@@ -101,10 +101,10 @@ export default function MusicPage() {
     <main className="min-h-dvh bg-app px-4 pb-28 md:px-6 md:pb-32" style={BLUE}>
       <PlayerProvider>
       <TabsProvider initial="request">
-      {/* The same top bar as kinsppl.com, with the music tabs in it. */}
-      <TopBar tabs={<MusicTabBar tabs={TABS} />} />
-      {/* The noise banner, under the top bar. */}
-      <div className="mx-auto mt-3 mb-4 w-full max-w-[430px] md:mt-5 md:mb-6 md:max-w-[1080px]">
+      {/* The same top bar as kinsppl.com. The music tabs sit under the bunny card. */}
+      <TopBar />
+      {/* The noise banner: thin, edge to edge, square corners, right under the top bar. */}
+      <div className="-mx-4 mt-3 mb-4 md:-mx-6 md:mt-5 md:mb-6">
         <NoiseBanner text="Help us reduce noise harm" button="Learn more" opens="more" scrollTo="noise-limit" />
       </div>
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
@@ -119,6 +119,10 @@ export default function MusicPage() {
         </header>
 
         <div className="flex min-w-0 flex-col gap-3">
+          {/* The 3 tabs, under the bunny card. Padding gives the tab bar's shadow room. */}
+          <nav aria-label="Sections" className="no-scrollbar -mx-3 -my-3 flex overflow-x-auto px-3 py-3">
+            <MusicTabBar tabs={TABS} />
+          </nav>
           <MusicTabs
             tabs={TABS}
             hideFooterOn="request"

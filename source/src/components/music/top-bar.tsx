@@ -49,7 +49,7 @@ function Account() {
   );
 }
 
-export function TopBar({ tabs }: { tabs: ReactNode }) {
+export function TopBar({ tabs }: { tabs?: ReactNode }) {
   return (
     <header className="sticky top-0 z-30 mx-auto flex w-full max-w-[1080px] items-center gap-2 pt-4 pb-1 max-sm:flex-wrap max-sm:justify-between max-sm:pb-0 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3 md:pt-7 md:pb-0.5">
       {/* Left: a round raised (neumorphic) back button to kinsppl.com, then the Kinsmusic logo, which goes to the top of this page. */}
@@ -64,9 +64,13 @@ export function TopBar({ tabs }: { tabs: ReactNode }) {
         </Link>
       </div>
       {/* Padding gives the tab bar's shadow room inside the scrolling row; the negative margins keep the layout in place. */}
-      <nav aria-label="Sections" className="no-scrollbar pointer-events-none -mx-3 -my-4 flex min-w-0 flex-1 overflow-x-auto px-3 py-4 max-sm:order-1 max-sm:flex-none max-sm:basis-[calc(100%+1.5rem)]">
-        {tabs}
-      </nav>
+      {tabs ? (
+        <nav aria-label="Sections" className="no-scrollbar pointer-events-none -mx-3 -my-4 flex min-w-0 flex-1 overflow-x-auto px-3 py-4 max-sm:order-1 max-sm:flex-none max-sm:basis-[calc(100%+1.5rem)]">
+          {tabs}
+        </nav>
+      ) : (
+        <div aria-hidden className="hidden sm:block" />
+      )}
       <div className="flex items-center justify-end gap-2">
         <Account />
       </div>
