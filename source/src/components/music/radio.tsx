@@ -300,6 +300,44 @@ function LiveRadio({ children }: { children: ReactNode }) {
   );
 }
 
+/** The Live pill, as a button: tap it to listen on this phone, tap again to stop. Same glass pill as before. */
+export function LiveButton({ live = true }: { live?: boolean }) {
+  const { available, listening, toggle } = useRadio();
+  if (!available) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={listening}
+      aria-label={
+        listening ? "Stop listening on this phone" : "Listen live on this phone"
+      }
+      className="liquid-glass-clear flex w-fit cursor-pointer items-center gap-2 rounded-full border-white/40! bg-[rgb(0_0_0/0.3)]! [background-image:linear-gradient(180deg,rgb(255_255_255/0.16),rgb(255_255_255/0.02)_50%,rgb(255_255_255/0.08))]! py-1.5 pr-4 pl-1.5 text-[14px] leading-5 font-semibold text-white shadow-[inset_0_0.5px_0.5px_rgb(255_255_255/0.55),0_2px_8px_rgb(0_0_0/0.18)]! active:scale-95"
+    >
+      <span
+        aria-hidden
+        className="grid size-7 place-items-center rounded-full bg-white text-[#000d33]"
+      >
+        {listening ? (
+          <PauseFilled className="size-3.5" />
+        ) : (
+          <PlayFilled className="size-3.5 translate-x-px" />
+        )}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "block size-2 rounded-full",
+          live
+            ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]"
+            : "bg-white/40",
+        )}
+      />
+      {live ? "Live" : "Offline"}
+    </button>
+  );
+}
+
 /** The round Play button in front of the song name. Pause when this phone is playing. */
 export function RadioButton({ className }: { className?: string }) {
   const { available, listening, toggle } = useRadio();
@@ -338,7 +376,7 @@ export function RadioScreen({ placeholder }: { placeholder: ReactNode }) {
   if (!available) return null;
   return (
     <div className="flex flex-col gap-2 px-3 pb-3">
-      <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] bg-white/[0.07] ring-1 ring-white/10">
+      <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] ring-1 ring-white/10">
         <div
           className={cn(
             "absolute inset-0",

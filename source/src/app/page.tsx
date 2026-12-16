@@ -112,7 +112,8 @@ export default function MusicPage() {
         <header className="md:sticky md:top-[112px]">
           {/* The hero: a short navy banner with the DJ bunny, and the Play button that plays the music on this phone. */}
           <h1 className="sr-only">Music player</h1>
-          <HeroBanner className={PHOTO_CARD} live={<LiveLine venue={VENUE} address={VENUE_ADDRESS} />}>
+          <HeroBanner className={PHOTO_CARD} venue={VENUE} address={VENUE_ADDRESS}>
+            <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
             <PlayerControls />
           </HeroBanner>
         </header>
