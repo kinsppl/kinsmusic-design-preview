@@ -1,33 +1,40 @@
-name: Deploy Kinsmusic frontend
+name: Deploy Kinsmusic design preview
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['source/**', '.github/workflows/deploy-pages.yml']
+    paths:
+      - 'source/**'
+      - '.github/workflows/deploy-pages.yml'
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
-  group: kinsmusic-pages
+  group: kinsmusic-design-preview-pages
   cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      NEXT_PUBLIC_MUSIC_API_URL: https://music.kinsppl.workers.dev
-      NEXT_PUBLIC_SUPABASE_URL: https://ihjjqusduetdpordcwpb.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGsP_Bq3CLZTl_D0
-      NEXT_PUBLIC_MUSIC_SESSION: mel-lastman-square
+      NEXT_PUBLIC_MUSIC_API_URL: ''
+      NEXT_PUBLIC_SUPABASE_URL: ''
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ''
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ''
+      NEXT_PUBLIC_MUSIC_SESSION: ''
+      NEXT_BASE_PATH: /kinsmusic-design-preview
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/configure-pages@v5
-      - name: Verify public auth configuration
-        run: test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+      - name: Ensure preview has no live service configuration
+        run: test -z "$NEXT_PUBLIC_MUSIC_API_URL" && test -z "$NEXT_PUBLIC_SUPABASE_URL" && test -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" && test -z "$NEXT_PUBLIC_TURNSTILE_SITE_KEY"
       - run: npm ci
         working-directory: source
       - run: npm run build
