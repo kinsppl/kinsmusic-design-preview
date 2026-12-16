@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type ReactNode } from "react";
+import { PlayFilled } from "@/components/icons";
 import { useLiveQueue } from "@/components/music/live-api";
 import {
   LiveStatus,
@@ -22,19 +22,14 @@ export function HeroBanner({
   className,
   venue,
   address,
-  children,
 }: {
   className?: string;
   venue: string;
   address: string;
-  /** Shown only on the preview build (no server). */
-  children: ReactNode;
 }) {
   return (
     <RadioProvider>
-      <Card className={className} venue={venue} address={address}>
-        {children}
-      </Card>
+      <Card className={className} venue={venue} address={address} />
     </RadioProvider>
   );
 }
@@ -65,34 +60,26 @@ function Card({
   className,
   venue,
   address,
-  children,
 }: {
   className?: string;
   venue: string;
   address: string;
-  children: ReactNode;
 }) {
   const { available } = useRadio();
   const { queue } = useLiveQueue();
   const place = queue?.session.venue || venue;
-  // Preview build (no server): the banner as it was, with the song and the sound wave.
-  if (!available)
-    return (
-      <div className={cn(className, "flex items-stretch", NAVY)}>
-        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pl-4 text-white">
-          {children}
-        </div>
-        <Bunny
-          className={cn(
-            "ml-2 w-[44%] max-w-[200px] shrink-0 self-end",
-            BUNNY_FADE,
-          )}
-        />
-      </div>
-    );
   const mapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
   const name = (tone: string) => (
-    <a href={mapHref} target="_blank" rel="noopener noreferrer" aria-label={`${place}, ${address}. Opens in maps`} className={cn("text-[17px] leading-[22px] font-semibold underline underline-offset-[3px] [overflow-wrap:anywhere]", tone)}>
+    <a
+      href={mapHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${place}, ${address}. Opens in maps`}
+      className={cn(
+        "text-[17px] leading-[22px] font-semibold underline underline-offset-[3px] [overflow-wrap:anywhere]",
+        tone,
+      )}
+    >
       {place}
     </a>
   );
@@ -100,6 +87,35 @@ function Card({
   const circle = (c = "") => <RadioButton className={cn("size-12", c)} />;
   const bunny = <Bunny className={cn("w-[44%] max-w-[200px] shrink-0 self-end", BUNNY_FADE)} />;
   const hint = <p className="self-center text-[14px] leading-5 font-semibold text-white/55">Tap play to listen on this phone</p>;
+
+  // With live services intentionally disabled, show the production-sized tile as a static design preview.
+  if (!available)
+    return (
+      <div className={cn(className, "flex flex-col", NAVY)}>
+        <div className="flex items-stretch">
+          <div className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-4 text-white">
+            <span
+              aria-hidden
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-[#000d33] shadow-[0_2px_8px_rgb(0_0_0/0.35)]"
+            >
+              <PlayFilled className="size-[45%] translate-x-[6%]" />
+            </span>
+            <div className="flex min-w-0 flex-col items-start gap-2">
+              <LiveStatus live />
+              {name("decoration-white/30")}
+            </div>
+          </div>
+          {bunny}
+        </div>
+        <div className="flex flex-col gap-2 px-3 pb-3">
+          <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] ring-1 ring-white/10">
+            <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+              {hint}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
 
   // Design 1: classic navy banner, as it was. Bunny top right, circle and text on the left, player below.
   return (

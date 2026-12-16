@@ -13,7 +13,7 @@ import { HeroBanner } from "@/components/music/hero-banner";
 import { NoiseBanner } from "@/components/music/noise-banner";
 import { TabsProvider } from "@/components/music/tabs-context";
 import { NoiseTile } from "@/components/music/noise-tile";
-import { LiveLine, PlayerControls, PlayerProvider, UpNext } from "@/components/music/player";
+import { PlayerProvider, UpNext } from "@/components/music/player";
 import { PublishedBanners } from "@/components/music/published-banners";
 import { AnnouncementTile } from "@/components/music/announcement-sheet";
 import { SongSearchBar } from "@/components/music/song-search-bar";
@@ -108,12 +108,9 @@ export default function MusicPage() {
       <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
         {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
         <header className="md:sticky md:top-[112px]">
-          {/* The hero: a short navy banner with the DJ bunny, and the Play button that plays the music on this phone. */}
+          {/* Production-sized bunny player tile; the staging preview shows its idle state without live services. */}
           <h1 className="sr-only">Music player</h1>
-          <HeroBanner className={PHOTO_CARD} venue={VENUE} address={VENUE_ADDRESS}>
-            <LiveLine venue={VENUE} address={VENUE_ADDRESS} />
-            <PlayerControls />
-          </HeroBanner>
+          <HeroBanner className={PHOTO_CARD} venue={VENUE} address={VENUE_ADDRESS} />
         </header>
 
         <div className="flex min-w-0 flex-col gap-3">
