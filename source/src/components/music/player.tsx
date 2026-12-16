@@ -269,7 +269,7 @@ function LiveLineView({ venue, address, live }: { venue: string; address: string
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${live ? "Live" : "Offline"} at ${venue}, ${address}. Opens in maps`}
-      className="relative z-10 flex items-center gap-2 text-left text-[13px] leading-[18px] font-semibold whitespace-nowrap text-white/90"
+      className="relative z-10 flex shrink-0 items-center gap-2 text-left text-[13px] leading-[18px] font-semibold whitespace-nowrap text-white/90"
     >
       <span aria-hidden className={cn("block size-2 shrink-0 rounded-full", live ? "bg-[#5b8cff] shadow-[0_0_8px_rgb(127_168_255/0.9)]" : "bg-white/40")} />
       <span>

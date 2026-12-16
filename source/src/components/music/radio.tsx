@@ -338,7 +338,7 @@ export function RadioScreen({ placeholder }: { placeholder: ReactNode }) {
   if (!available) return null;
   return (
     <div className="flex flex-col gap-2 px-3 pb-3">
-      <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] bg-[#000a29]">
+      <div className="relative aspect-video min-h-[200px] w-full overflow-hidden rounded-[18px] bg-white/[0.07] ring-1 ring-white/10">
         <div
           className={cn(
             "absolute inset-0",

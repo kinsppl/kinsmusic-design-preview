@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { useLiveQueue } from "@/components/music/live-api";
 import {
   RadioButton,
   RadioProvider,
@@ -11,10 +12,9 @@ import {
 import { cn } from "@/lib/format";
 
 /*
- * The navy hero banner, one tile. At the top: where it's live and the Play button. Under them, a
- * player-sized space across the full width. Before Play, the bunny stands in that space; once this
- * phone plays, the video fills it and the bunny moves up beside the button. The bunny is always
- * on screen, and nothing covers the video (YouTube's rule).
+ * The navy hero banner, one tile: the Play button and live line along the top, the DJ bunny at full
+ * size under them on the right, and the video player across the full width at the bottom. The
+ * bunny and the video are always fully visible: nothing sits on top of either (YouTube's rule).
  */
 export function HeroBanner({
   className,
@@ -62,6 +62,8 @@ function Card({
   children: ReactNode;
 }) {
   const { available, showVideo } = useRadio();
+  const { queue } = useLiveQueue();
+  const current = queue?.songs.find((x) => x.status === "playing");
   // Preview build (no server): the banner as it was, with the song and the sound wave.
   if (!available)
     return (
@@ -80,22 +82,34 @@ function Card({
     );
   return (
     <div className={cn(className, "flex flex-col", NAVY)}>
-      {/* Same height before and after Play, so the page never jumps. */}
-      <div className="flex h-[92px] items-stretch">
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5 pl-4 text-white">
-          {live}
+      {/* Top: the Play button with the live line beside it, on one line. The bunny keeps its full size
+          and starts just below that line, so nothing ever touches it. */}
+      <div className="relative">
+        <div className="absolute inset-x-0 top-0 flex h-[60px] items-center gap-2.5 pl-4 text-white">
           <RadioButton className="size-11" />
+          {live}
         </div>
-        {/* While playing, the bunny moves up here, beside the button. */}
-        <Bunny
-          className={cn(
-            "w-[88px] shrink-0 self-end max-[349px]:w-[72px]",
-            BUNNY_FADE,
-            showVideo ? "block" : "invisible",
-          )}
-        />
+        <div className="flex justify-end pt-[60px]">
+          <Bunny className={cn("w-[44%] max-w-[200px]", BUNNY_FADE)} />
+        </div>
       </div>
-      <RadioScreen placeholder={<Bunny className="h-[92%] w-auto" />} />
+      {/* Bottom: the player, full width. Before Play it shows the song's picture; then the video plays here. */}
+      <RadioScreen
+        placeholder={
+          current?.thumbnail_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a YouTube thumbnail
+            <img
+              src={current.thumbnail_url}
+              alt=""
+              className="size-full object-cover opacity-70"
+            />
+          ) : (
+            <p className="self-center text-[14px] leading-5 font-semibold text-white/60">
+              {showVideo ? "" : "Tap Play to listen on this phone"}
+            </p>
+          )
+        }
+      />
     </div>
   );
 }
