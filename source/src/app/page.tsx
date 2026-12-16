@@ -96,18 +96,18 @@ const TABS = [
 
 export default function MusicPage() {
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-app px-4 md:px-6" style={BLUE}>
+    <main className="min-h-dvh bg-app px-4 pb-28 md:px-6 md:pb-32" style={BLUE}>
       <PlayerProvider>
       <TabsProvider initial="request">
       {/* The same top bar as kinsppl.com. The music tabs sit under the bunny card. */}
       <TopBar />
       {/* The noise banner: thin, edge to edge, square corners, right under the top bar. */}
-      <div className="-mx-4 mt-2 mb-2 shrink-0 md:-mx-6 md:mt-3 md:mb-3">
+      <div className="-mx-4 mt-3 mb-4 md:-mx-6 md:mt-5 md:mb-6">
         <NoiseBanner text="Help us reduce noise harm" button="Learn more" opens="more" scrollTo="noise-limit" />
       </div>
-      <div className="mx-auto grid min-h-0 w-full max-w-[430px] flex-1 grid-rows-[auto_minmax(0,1fr)] items-stretch gap-2 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:grid-rows-1 md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
-        {/* Compact live player; the YouTube frame expands only while this phone listens. */}
-        <header className="min-w-0 md:self-start">
+      <div className="mx-auto grid w-full max-w-[430px] items-start gap-6 md:max-w-[1080px] md:grid-cols-[320px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-10">
+        {/* The photo and name. Fixed on the left from tablets up while the rest scrolls. */}
+        <header className="md:sticky md:top-[112px]">
           {/* The hero: a short navy banner with the DJ bunny, and the Play button that plays the music on this phone. */}
           <h1 className="sr-only">Music player</h1>
           <HeroBanner className={PHOTO_CARD} venue={VENUE} address={VENUE_ADDRESS}>
@@ -116,9 +116,9 @@ export default function MusicPage() {
           </HeroBanner>
         </header>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-2">
-          {/* The tab bar stays fixed while the active panel scrolls independently. */}
-          <nav aria-label="Sections" className="no-scrollbar -mx-3 -my-2 flex shrink-0 overflow-x-auto px-3 py-2">
+        <div className="flex min-w-0 flex-col gap-3">
+          {/* The 3 tabs, under the bunny card. Padding gives the tab bar's shadow room. */}
+          <nav aria-label="Sections" className="no-scrollbar -mx-3 -my-3 flex overflow-x-auto px-3 py-3">
             <MusicTabBar tabs={TABS} />
           </nav>
           <MusicTabs
